@@ -23,4 +23,4 @@ Standalone mobile-first companion interface for the existing Zine agent.
 ## Build
 Run `npm install`, then `npm run build` from this directory.
 
-A GitHub Actions workflow is included to type-check and build this sub-app on matching branch/PR changes. A separate Vercel staging deployment is used to validate the standalone app without touching the ZaLoVoice production project.
+A separate Vercel staging deployment is used to validate the standalone app without touching the ZaLoVoice production project.
