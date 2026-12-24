@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Activity, ArrowUp, Bell, CircleHelp, Headphones, History, Mic, MicOff, MoreHorizontal, Settings2, ShieldCheck, Sparkles } from "lucide-react";
+import { Activity, ArrowUp, Bell, CircleHelp, Headphones, History, Mic, MicOff, MoreHorizontal, Settings2, ShieldCheck, Sparkles, Volume2, Trash2 } from "lucide-react";
 
 type Message = { id: number; role: "user" | "zine"; text: string };
 type SpeechRecognitionLike = {
@@ -17,7 +17,7 @@ export default function App() {
   const recognition = useRef<SpeechRecognitionLike | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);\n  useEffect(() => {\n    try { localStorage.setItem("zine-local-messages", JSON.stringify(messages)); }\n    catch { setNotice("تعذّر حفظ سجل المحادثة محلياً على هذا الجهاز."); }\n  }, [messages]);\n\n  const speak = (text: string) => {\n    if (!(\"speechSynthesis\" in window)) { setNotice("القراءة الصوتية غير مدعومة في هذا المتصفح."); return; }\n    window.speechSynthesis.cancel();\n    const utterance = new SpeechSynthesisUtterance(text);\n    utterance.lang = "ar-DZ"; utterance.rate = 0.96;\n    window.speechSynthesis.speak(utterance);\n  };
 
   const startVoice = () => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -65,11 +65,11 @@ export default function App() {
     </section>
 
     <section className="conversation">
-      <div className="section-heading"><div><span className="section-kicker">مساحتك</span><h2>المحادثة</h2></div><button className="subtle-button" onClick={() => setMessages([messages[0]])}><History size={15}/> محادثة جديدة</button></div>
+      <div className="section-heading"><div><span className="section-kicker">مساحتك</span><h2>المحادثة</h2></div><button className="subtle-button" onClick={() => { window.speechSynthesis?.cancel(); setMessages([messages[0]]); }}><History size={15}/> محادثة جديدة</button></div>
       <div className="messages">
         {messages.map((message) => <article className={`message ${message.role}`} key={message.id}>
           {message.role === "zine" && <div className="mini-mark">Z</div>}
-          <div className="bubble"><span>{message.role === "zine" ? "زين" : "أنت"}</span><p>{message.text}</p></div>
+          <div className="bubble"><span>{message.role === "zine" ? "زين" : "أنت"}</span><p>{message.text}</p>{message.role === "zine" && <button className="speak-button" onClick={() => speak(message.text)} aria-label="استمع إلى الرد"><Volume2 size={14}/> استمع</button>}</div>
         </article>)}
         <div ref={endRef}/>
       </div>
@@ -93,9 +93,9 @@ export default function App() {
 
     <footer className="bottom-nav">
       <button className="selected"><Sparkles/><span>زين</span></button>
-      <button onClick={() => setNotice("سجل المحادثات سيُفعّل بعد ربط الحساب.")}><History/><span>السجل</span></button>
+      <button onClick={() => setNotice("المحادثات محفوظة محلياً على هذا الجهاز حالياً.")}><History/><span>السجل</span></button>
       <button onClick={() => setNotice("لوحة الفريق ستُفعّل بعد اختبار الجسر.")}><Activity/><span>الفريق</span></button>
-      <button onClick={() => setNotice("الإعدادات ستُضاف في المرحلة التالية.")}><Settings2/><span>الإعدادات</span></button>
+      <button onClick={() => { if (window.confirm("هل تريد حذف سجل المحادثة المحفوظ على هذا الجهاز؟")) { localStorage.removeItem("zine-local-messages"); setMessages([messages[0]]); setNotice("تم مسح السجل المحلي."); } }}><Trash2/><span>مسح السجل</span></button>
     </footer>
   </main>;
 }
