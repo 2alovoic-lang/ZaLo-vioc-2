@@ -35,6 +35,7 @@ export default function App() {
   const [autoSpeak, setAutoSpeak] = useState(() => localStorage.getItem("zine-auto-speak") === "true");
   const recognition = useRef<SpeechRecognitionLike | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const lastSpokenId = useRef<number | null>(null);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -59,6 +60,14 @@ export default function App() {
     utterance.rate = 0.96;
     window.speechSynthesis.speak(utterance);
   };
+
+  useEffect(() => {
+    const latest = messages[messages.length - 1];
+    if (!latest || latest.role !== "zine" || !autoSpeak || lastSpokenId.current === latest.id) return;
+    if (lastSpokenId.current === null) { lastSpokenId.current = latest.id; return; }
+    lastSpokenId.current = latest.id;
+    speak(latest.text);
+  }, [messages, autoSpeak, voiceLanguage]);
 
   const startVoice = () => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -191,7 +200,7 @@ export default function App() {
         <label className="setting-row"><span><b>لغة التعرّف والقراءة</b><small>تُطبّق على الميكروفون والقراءة الصوتية</small></span>
           <select value={voiceLanguage} onChange={(event) => { setVoiceLanguage(event.target.value); localStorage.setItem("zine-voice-language", event.target.value); }}><option value="ar-DZ">العربية الجزائرية</option><option value="ar-SA">العربية</option><option value="fr-FR">Français</option><option value="en-US">English</option></select>
         </label>
-        <div className="setting-row"><span><b>تفضيلات الصوت</b><small>يتم حفظ الاختيار على هذا الجهاز فقط</small></span><button className={"toggle " + (autoSpeak ? "on" : "")} onClick={() => { const next = !autoSpeak; setAutoSpeak(next); localStorage.setItem("zine-auto-speak", String(next)); }} aria-label="تبديل تفضيلات الصوت"><span/></button></div>
+        <div className="setting-row"><span><b>النطق التلقائي لردود زين</b><small>عند وصول رد جديد من زين، بعد تفعيل الربط</small></span><button className={"toggle " + (autoSpeak ? "on" : "")} onClick={() => { const next = !autoSpeak; setAutoSpeak(next); localStorage.setItem("zine-auto-speak", String(next)); }} aria-label="تبديل تفضيلات الصوت"><span/></button></div>
         <div className="privacy-note"><ShieldCheck size={17}/><span>سجل المحادثة وتفضيلاتك محفوظة محلياً في هذا المتصفح. لم يتم تفعيل المزامنة السحابية بعد.</span></div>
         <button className="clear-button" onClick={clearHistory}><Trash2 size={16}/> حذف سجل المحادثة من هذا الجهاز</button>
       </section>}
