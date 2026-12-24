@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useZineAuth } from "./AuthGate";
 import { Activity, ArrowUp, Bell, CircleHelp, Download, Headphones, History, Mic, MicOff, MoreHorizontal, Settings2, ShieldCheck, Sparkles, Volume2, Trash2 } from "lucide-react";
 
 type Message = { id: number; role: "user" | "zine"; text: string };
@@ -19,6 +20,7 @@ const welcomeMessage: Message = {
 };
 
 export default function App() {
+  const { session, signOut } = useZineAuth();
   const [messages, setMessages] = useState<Message[]>(() => {
     try {
       const saved = localStorage.getItem("zine-local-messages");
@@ -226,7 +228,8 @@ export default function App() {
           <select value={voiceLanguage} onChange={(event) => { setVoiceLanguage(event.target.value); localStorage.setItem("zine-voice-language", event.target.value); }}><option value="ar-DZ">العربية الجزائرية</option><option value="ar-SA">العربية</option><option value="fr-FR">Français</option><option value="en-US">English</option></select>
         </label>
         <div className="setting-row"><span><b>النطق التلقائي لردود زين</b><small>عند وصول رد جديد من زين، بعد تفعيل الربط</small></span><button className={"toggle " + (autoSpeak ? "on" : "")} onClick={() => { const next = !autoSpeak; setAutoSpeak(next); localStorage.setItem("zine-auto-speak", String(next)); }} aria-label="تبديل تفضيلات الصوت"><span/></button></div>
-        <div className="privacy-note"><ShieldCheck size={17}/><span>سجل المحادثة وتفضيلاتك محفوظة محلياً في هذا المتصفح. لم يتم تفعيل المزامنة السحابية بعد.</span></div>
+        <div className="privacy-note"><ShieldCheck size={17}/><span>تم تسجيل الدخول بحساب {session.user.email}. سجل المحادثة ما زال محلياً إلى حين إكمال الربط السحابي.</span></div>
+        <button className="auth-signout" onClick={() => void signOut()}>تسجيل الخروج من حساب زين</button>
         <button className="clear-button" onClick={clearHistory}><Trash2 size={16}/> حذف سجل المحادثة من هذا الجهاز</button>
       </section>}
 
