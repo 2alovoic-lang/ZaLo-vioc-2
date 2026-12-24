@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useZineAuth } from "./AuthGate";
-import { Activity, ArrowUp, Bell, CircleHelp, Download, Headphones, History, Mic, MicOff, MoreHorizontal, Settings2, ShieldCheck, Sparkles, Volume2, Trash2, Menu, Home, MessageCircle, Users, LifeBuoy, BriefcaseBusiness, FileText, Star, Search, UserRound, Facebook, Instagram } from "lucide-react";
+import { Activity, ArrowUp, Bell, CircleHelp, Download, Headphones, History, Mic, MicOff, Settings2, ShieldCheck, Sparkles, Volume2, Trash2, Menu, Home, MessageCircle, Users, LifeBuoy, BriefcaseBusiness, FileText, Star , UserRound, Facebook, Instagram } from "lucide-react";
 
 type Message = { id: number; role: "user" | "zine"; text: string };
 type SpeechRecognitionLike = {
