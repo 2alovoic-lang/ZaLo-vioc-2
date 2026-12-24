@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import type { ReactNode, FormEvent } from "react";
 import { createClient, type Session } from "@supabase/supabase-js";
 import { Fingerprint, Mail, ShieldCheck, Smartphone } from "lucide-react";
 
@@ -16,7 +17,7 @@ export const useZineAuth = () => {
   return value;
 };
 
-export default function AuthGate({ children }: { children: React.ReactNode }) {
+export default function AuthGate({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [mode, setMode] = useState<"login" | "signup" | "reset">("login");
@@ -45,7 +46,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   const signOut = async () => { await supabase.auth.signOut(); };
   const context = useMemo(() => session ? { session, signOut } : null, [session]);
 
-  const submit = async (event: React.FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
     setBusy(true); setMessage("");
     try {
