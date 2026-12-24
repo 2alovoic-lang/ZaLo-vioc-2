@@ -35,7 +35,7 @@ export default function App() {
   const [autoSpeak, setAutoSpeak] = useState(() => localStorage.getItem("zine-auto-speak") === "true");
   const recognition = useRef<SpeechRecognitionLike | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
-  const lastSpokenId = useRef<number | null>(null);
+  const lastSpokenId = useRef<number | null>(messages[messages.length - 1]?.id ?? null);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
