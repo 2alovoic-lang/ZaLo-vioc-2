@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useZineAuth } from "./AuthGate";
-import { Activity, ArrowUp, Bell, CircleHelp, Download, Headphones, History, Mic, MicOff, MoreHorizontal, Settings2, ShieldCheck, Sparkles, Volume2, Trash2 } from "lucide-react";
+import { Activity, ArrowUp, Bell, CircleHelp, Download, Headphones, History, Mic, MicOff, MoreHorizontal, Settings2, ShieldCheck, Sparkles, Volume2, Trash2, Menu, Home, MessageCircle, Users, LifeBuoy, BriefcaseBusiness, FileText, Star, Search, UserRound, Facebook, Instagram } from "lucide-react";
 
 type Message = { id: number; role: "user" | "zine"; text: string };
 type SpeechRecognitionLike = {
@@ -32,8 +32,11 @@ export default function App() {
   const [draft, setDraft] = useState("");
   const [listening, setListening] = useState(false);
   const [notice, setNotice] = useState("الاتصال بزين لم يُفعّل بعد");
-  const [activeTab, setActiveTab] = useState<"zine" | "history" | "team" | "settings">("zine");
+  const [activeTab, setActiveTab] = useState<"zine" | "history" | "team" | "settings" | "tasks" | "support" | "files" | "favorites">("zine");
   const [voiceLanguage, setVoiceLanguage] = useState(() => localStorage.getItem("zine-voice-language") || "ar-DZ");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [autoSpeak, setAutoSpeak] = useState(() => localStorage.getItem("zine-auto-speak") === "true");
   const recognition = useRef<SpeechRecognitionLike | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -149,13 +152,31 @@ export default function App() {
   return (
     <main className="shell">
       <header className="topbar">
-        <button className="icon-button" aria-label="القائمة"><MoreHorizontal size={21} /></button>
+        <button className="icon-button mobile-menu" aria-label="القائمة" onClick={() => setSidebarOpen(!sidebarOpen)}><Menu size={21} /></button>
         <div className="brand">
           <div className="brand-mark">Z</div>
           <div><strong>Zine</strong><span>مساعدك الشخصي</span></div>
         </div>
-        <button className="icon-button" aria-label="الإشعارات" onClick={() => setNotice("الإشعارات ستُفعّل بعد ربط زين بالخادم.")}><Bell size={19} /></button>
+        <div className="top-actions"><button className="icon-button" aria-label="الإشعارات" onClick={() => setNotificationsOpen(!notificationsOpen)}><Bell size={19} /></button><button className="icon-button" aria-label="الحساب" onClick={() => setProfileOpen(!profileOpen)}><UserRound size={18}/></button>{notificationsOpen && <div className="header-popover"><b>الإشعارات</b><p>لا توجد إشعارات جديدة حالياً.</p></div>}{profileOpen && <div className="header-popover profile-popover"><b>{session.user.email}</b><button onClick={() => setActiveTab("settings")}>إعدادات الحساب</button><button onClick={() => void signOut()}>تسجيل الخروج</button></div>}</div>
       </header>
+
+
+      {sidebarOpen && <button className="sidebar-scrim" onClick={() => setSidebarOpen(false)} aria-label="إغلاق القائمة" />}
+      <aside className={`sidebar ${sidebarOpen ? "open" : ""}`}>
+        <div className="sidebar-user"><div className="brand-mark">Z</div><div><b>مساحة زين</b><small>حساب شخصي</small></div></div>
+        <span className="nav-caption">المساحة الشخصية</span>
+        <button className={activeTab === "zine" ? "active" : ""} onClick={() => {setActiveTab("zine");setSidebarOpen(false)}}><Home/> الرئيسية</button>
+        <button className={activeTab === "history" ? "active" : ""} onClick={() => {setActiveTab("history");setSidebarOpen(false)}}><MessageCircle/> المحادثات</button>
+        <span className="nav-caption">إدارة العمل</span>
+        <button className={activeTab === "tasks" ? "active" : ""} onClick={() => {setActiveTab("tasks");setSidebarOpen(false)}}><BriefcaseBusiness/> المهام</button>
+        <button className={activeTab === "team" ? "active" : ""} onClick={() => {setActiveTab("team");setSidebarOpen(false)}}><Users/> فريق العمل</button>
+        <button className={activeTab === "files" ? "active" : ""} onClick={() => {setActiveTab("files");setSidebarOpen(false)}}><FileText/> الملفات</button>
+        <span className="nav-caption">شخصي</span>
+        <button className={activeTab === "favorites" ? "active" : ""} onClick={() => {setActiveTab("favorites");setSidebarOpen(false)}}><Star/> المفضلة</button>
+        <button className={activeTab === "settings" ? "active" : ""} onClick={() => {setActiveTab("settings");setSidebarOpen(false)}}><Settings2/> الإعدادات</button>
+        <button className={activeTab === "support" ? "active" : ""} onClick={() => {setActiveTab("support");setSidebarOpen(false)}}><LifeBuoy/> المساعدة والدعم</button>
+        <div className="sidebar-foot">● ربط المساعد قيد الإعداد</div>
+      </aside>
 
       <section className="welcome">
         <div className="eyebrow"><span className="live-dot" /> مساحة زين الشخصية</div>
@@ -209,6 +230,12 @@ export default function App() {
       </section>
 
 
+
+      {activeTab === "tasks" && <section className="extra-panel"><div className="section-heading"><div><span className="section-kicker">إدارة العمل</span><h2>المهام</h2></div><BriefcaseBusiness/></div><p className="panel-intro">ستظهر هنا المهام المشتركة مع زين والفريق بعد تفعيل الجسر والتحقق من الصلاحيات. لا توجد مهام سحابية معروضة الآن.</p><span className="local-tag">قيد الربط</span></section>}
+      {activeTab === "files" && <section className="extra-panel"><div className="section-heading"><div><span className="section-kicker">مساحتك الشخصية</span><h2>الملفات</h2></div><FileText/></div><p className="panel-intro">رفع الملفات والتخزين السحابي غير مفعّلين بعد. ستُضاف هذه الميزة بعد تحديد الصلاحيات وسياسة التخزين.</p></section>}
+      {activeTab === "favorites" && <section className="extra-panel"><div className="section-heading"><div><span className="section-kicker">شخصي</span><h2>المفضلة</h2></div><Star/></div><p className="panel-intro">لا توجد عناصر محفوظة بعد. ستظهر هنا العناصر التي تختار إضافتها للمفضلة عند تفعيل الميزة.</p></section>}
+      {activeTab === "support" && <section className="extra-panel support-panel"><div className="section-heading"><div><span className="section-kicker">مركز المساعدة</span><h2>المساعدة والدعم</h2></div><LifeBuoy/></div><p className="panel-intro">نجهّز قنوات دعم رسمية لتطبيق زين. لن نضع روابط حسابات اجتماعية غير مؤكدة؛ سنضيف روابط ZaLo الرسمية بعد اعتمادها.</p><div className="support-social"><span><Facebook/> Facebook</span><span><Instagram/> Instagram</span><span><MessageCircle/> WhatsApp</span></div><div className="support-faq"><b>كيف أتحدث مع زين؟</b><p>استخدم زر الميكروفون أو اكتب في صندوق المحادثة. حالياً الرسائل محلية ولم تُرسل إلى الوكيل بعد.</p><b>هل البصمة مفعّلة؟</b><p>لا، Passkey الحقيقي لم يُنفّذ بعد؛ لن نعرضه كميزة جاهزة قبل إكمال التحقق الآمن.</p><b>هل يمكنني التواصل مع الدعم الآن؟</b><p>قناة الدعم المباشر وروابط التواصل قيد الإعداد.</p></div></section>}
+
       {activeTab === "team" && <section className="extra-panel">
         <div className="section-heading"><div><span className="section-kicker">فريق ZaLoVoice</span><h2>فريق العمل</h2></div><span className="local-tag">عرض تعريفي</span></div>
         <p className="panel-intro">هذه أدوار الفريق المعتمدة في المشروع. إدارة المهام والتواصل المباشر ستُفعّل بعد ربط الجسر.</p>
@@ -245,7 +272,7 @@ export default function App() {
         <button className={activeTab === "zine" ? "selected" : ""} onClick={() => setActiveTab("zine")}><Sparkles /><span>زين</span></button>
         <button className={activeTab === "history" ? "selected" : ""} onClick={() => setActiveTab("history")}><History /><span>السجل</span></button>
         <button className={activeTab === "team" ? "selected" : ""} onClick={() => setActiveTab("team")}><Activity /><span>الفريق</span></button>
-        <button className={activeTab === "settings" ? "selected" : ""} onClick={() => setActiveTab("settings")}><Settings2 /><span>الإعدادات</span></button>
+        <button className={activeTab === "settings" ? "selected" : ""} onClick={() => setActiveTab("settings")}><Settings2 /><span>حسابي</span></button>
       </footer>
     </main>
   );
