@@ -1,0 +1,17 @@
+{
+  "id": "/zine-app/",
+  "name": "Zine — مساعدك الشخصي",
+  "short_name": "Zine",
+  "description": "مساعدك الشخصي الصوتي والكتابي",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/zine-app/",
+  "scope": "/zine-app/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090d18",
+  "theme_color": "#090d18",
+  "icons": [
+    { "src": "/zine-app/zine-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
