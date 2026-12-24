@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Activity, ArrowUp, Bell, CircleHelp, Headphones, History, Mic, MicOff, MoreHorizontal, Settings2, ShieldCheck, Sparkles, Volume2, Trash2 } from "lucide-react";
+import { Activity, ArrowUp, Bell, CircleHelp, Download, Headphones, History, Mic, MicOff, MoreHorizontal, Settings2, ShieldCheck, Sparkles, Volume2, Trash2 } from "lucide-react";
 
 type Message = { id: number; role: "user" | "zine"; text: string };
 type SpeechRecognitionLike = {
@@ -111,6 +111,31 @@ export default function App() {
     setNotice("رسالتك محفوظة محلياً فقط؛ لم تُرسل إلى زين بعد.");
   };
 
+  const exportHistory = () => {
+    const payload = {
+      app: "Zine",
+      exported_at: new Date().toISOString(),
+      messages,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `zine-chat-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    setNotice("تم تجهيز نسخة من سجل المحادثة للتنزيل.");
+  };
+
+  useEffect(() => {
+    return () => {
+      recognition.current?.stop();
+      window.speechSynthesis?.cancel();
+    };
+  }, []);
+
   const clearHistory = () => {
     if (!window.confirm("هل تريد حذف سجل المحادثة المحفوظ على هذا الجهاز؟")) return;
     window.speechSynthesis?.cancel();
@@ -209,6 +234,7 @@ export default function App() {
         <div className="section-heading"><div><span className="section-kicker">على هذا الجهاز</span><h2>سجل المحادثة</h2></div><History size={19}/></div>
         <p className="panel-intro">المحادثات المعروضة محلية على هذا المتصفح، وليست محفوظة في حساب سحابي.</p>
         <div className="history-count">{messages.length} رسالة محفوظة</div>
+        <button className="export-button" onClick={exportHistory}><Download size={16}/> تنزيل نسخة من المحادثة بصيغة JSON</button>
         <button className="clear-button" onClick={() => setActiveTab("zine")}>العودة إلى المحادثة <ArrowUp size={15}/></button>
       </section>}
 
