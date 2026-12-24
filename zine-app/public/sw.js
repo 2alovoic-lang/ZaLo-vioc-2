@@ -1,4 +1,4 @@
-const CACHE = "zine-shell-v2";
+const CACHE = "zine-shell-v3";
 const CORE = ["/", "/index.html", "/manifest.webmanifest", "/zine-icon.svg"];
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(CORE)));
