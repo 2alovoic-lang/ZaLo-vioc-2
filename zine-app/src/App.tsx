@@ -30,6 +30,9 @@ export default function App() {
   const [draft, setDraft] = useState("");
   const [listening, setListening] = useState(false);
   const [notice, setNotice] = useState("الاتصال بزين لم يُفعّل بعد");
+  const [activeTab, setActiveTab] = useState<"zine" | "history" | "team" | "settings">("zine");
+  const [voiceLanguage, setVoiceLanguage] = useState(() => localStorage.getItem("zine-voice-language") || "ar-DZ");
+  const [autoSpeak, setAutoSpeak] = useState(() => localStorage.getItem("zine-auto-speak") === "true");
   const recognition = useRef<SpeechRecognitionLike | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -52,7 +55,7 @@ export default function App() {
     }
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "ar-DZ";
+    utterance.lang = voiceLanguage;
     utterance.rate = 0.96;
     window.speechSynthesis.speak(utterance);
   };
@@ -64,7 +67,7 @@ export default function App() {
       return;
     }
     const instance: SpeechRecognitionLike = new SpeechRecognition();
-    instance.lang = "ar-DZ";
+    instance.lang = voiceLanguage;
     instance.interimResults = false;
     instance.onresult = (event) => {
       const transcript = event.results?.[0]?.[0]?.transcript;
@@ -169,11 +172,42 @@ export default function App() {
         </div>
       </section>
 
+
+      {activeTab === "team" && <section className="extra-panel">
+        <div className="section-heading"><div><span className="section-kicker">فريق ZaLoVoice</span><h2>فريق العمل</h2></div><span className="local-tag">عرض تعريفي</span></div>
+        <p className="panel-intro">هذه أدوار الفريق المعتمدة في المشروع. إدارة المهام والتواصل المباشر ستُفعّل بعد ربط الجسر.</p>
+        <div className="team-list">
+          <div className="team-member"><span className="team-avatar">Z</span><div><b>زين</b><small>المدير العام والمنسّق</small></div><span className="member-state">المساعد الحالي</span></div>
+          <div className="team-member"><span className="team-avatar">H</span><div><b>حنان</b><small>التصميم وتجربة المستخدم</small></div></div>
+          <div className="team-member"><span className="team-avatar">L</span><div><b>لقمان</b><small>التطوير والبرمجة</small></div></div>
+          <div className="team-member"><span className="team-avatar">A</span><div><b>أبرار</b><small>اختبار الجودة</small></div></div>
+          <div className="team-member"><span className="team-avatar">S</span><div><b>أسيل</b><small>البنية التحتية</small></div></div>
+          <div className="team-member"><span className="team-avatar">ع</span><div><b>عبد الرحمن</b><small>الأمن والحماية</small></div></div>
+        </div>
+      </section>}
+
+      {activeTab === "settings" && <section className="extra-panel">
+        <div className="section-heading"><div><span className="section-kicker">تخصيص تجربتك</span><h2>الإعدادات</h2></div><Settings2 size={19}/></div>
+        <label className="setting-row"><span><b>لغة التعرّف والقراءة</b><small>تُطبّق على الميكروفون والقراءة الصوتية</small></span>
+          <select value={voiceLanguage} onChange={(event) => { setVoiceLanguage(event.target.value); localStorage.setItem("zine-voice-language", event.target.value); }}><option value="ar-DZ">العربية الجزائرية</option><option value="ar-SA">العربية</option><option value="fr-FR">Français</option><option value="en-US">English</option></select>
+        </label>
+        <div className="setting-row"><span><b>تفضيلات الصوت</b><small>يتم حفظ الاختيار على هذا الجهاز فقط</small></span><button className={"toggle " + (autoSpeak ? "on" : "")} onClick={() => { const next = !autoSpeak; setAutoSpeak(next); localStorage.setItem("zine-auto-speak", String(next)); }} aria-label="تبديل تفضيلات الصوت"><span/></button></div>
+        <div className="privacy-note"><ShieldCheck size={17}/><span>سجل المحادثة وتفضيلاتك محفوظة محلياً في هذا المتصفح. لم يتم تفعيل المزامنة السحابية بعد.</span></div>
+        <button className="clear-button" onClick={clearHistory}><Trash2 size={16}/> حذف سجل المحادثة من هذا الجهاز</button>
+      </section>}
+
+      {activeTab === "history" && <section className="extra-panel">
+        <div className="section-heading"><div><span className="section-kicker">على هذا الجهاز</span><h2>سجل المحادثة</h2></div><History size={19}/></div>
+        <p className="panel-intro">المحادثات المعروضة محلية على هذا المتصفح، وليست محفوظة في حساب سحابي.</p>
+        <div className="history-count">{messages.length} رسالة محفوظة</div>
+        <button className="clear-button" onClick={() => setActiveTab("zine")}>العودة إلى المحادثة <ArrowUp size={15}/></button>
+      </section>}
+
       <footer className="bottom-nav">
-        <button className="selected"><Sparkles /><span>زين</span></button>
-        <button onClick={() => setNotice("المحادثات محفوظة محلياً على هذا الجهاز حالياً.")}><History /><span>السجل</span></button>
-        <button onClick={() => setNotice("لوحة الفريق ستُفعّل بعد اختبار الجسر.")}><Activity /><span>الفريق</span></button>
-        <button onClick={() => setNotice("الإعدادات ستُضاف في المرحلة التالية.")}><Settings2 /><span>الإعدادات</span></button>
+        <button className={activeTab === "zine" ? "selected" : ""} onClick={() => setActiveTab("zine")}><Sparkles /><span>زين</span></button>
+        <button className={activeTab === "history" ? "selected" : ""} onClick={() => setActiveTab("history")}><History /><span>السجل</span></button>
+        <button className={activeTab === "team" ? "selected" : ""} onClick={() => setActiveTab("team")}><Activity /><span>الفريق</span></button>
+        <button className={activeTab === "settings" ? "selected" : ""} onClick={() => setActiveTab("settings")}><Settings2 /><span>الإعدادات</span></button>
       </footer>
     </main>
   );
