@@ -1,5 +1,5 @@
-const CACHE = "zine-shell-v1";
-const CORE = ["/zine-app/", "/zine-app/index.html", "/zine-app/manifest.webmanifest", "/zine-app/zine-icon.svg"];
+const CACHE = "zine-shell-v2";
+const CORE = ["/", "/index.html", "/manifest.webmanifest", "/zine-icon.svg"];
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(CORE)));
   self.skipWaiting();
@@ -17,5 +17,5 @@ self.addEventListener("fetch", (event) => {
       caches.open(CACHE).then((cache) => cache.put(request, copy));
     }
     return response;
-  }).catch(() => caches.match("/zine-app/index.html"))));
+  }).catch(() => caches.match("/index.html"))));
 });
