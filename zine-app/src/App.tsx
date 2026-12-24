@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Activity, ArrowUp, Bell, Check, ChevronDown, CircleHelp, Headphones, History, Mic, MicOff, MoreHorizontal, Plus, Settings2, ShieldCheck, Sparkles, Volume2, X } from "lucide-react";
+import { Activity, ArrowUp, Bell, CircleHelp, Headphones, History, Mic, MicOff, MoreHorizontal, Settings2, ShieldCheck, Sparkles } from "lucide-react";
 
 type Message = { id: number; role: "user" | "zine"; text: string };
 type SpeechRecognitionLike = {
