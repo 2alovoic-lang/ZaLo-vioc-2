@@ -289,7 +289,10 @@ export const VoiceAssistantModal: React.FC<VoiceAssistantModalProps> = ({
 
     try {
       // Company commands are isolated from public search/service requests.
-      const isCompanyCommand = /(?:الشركة|مقر الشركة|شركة زالو|شركة زالو فويس|زين|الفريق الافتراضي|الموظفين|مهام الشركة)/i.test(query);
+      // An employee is addressed by name only at the start ("يا لقمان ..."), so ordinary searches are not captured.
+      const addressed = query.match(/^(?:يا\s*)?(زين|لقمان|أبرار|أسيل|حنان|عبدالرحمان)(?=$|[\s،,:؟?!.])/)?.[1];
+      const isCompanyCommand = Boolean(addressed) || /(?:الشركة|مقر الشركة|شركة زالو|الفريق الافتراضي|الموظفين|مهام الشركة)/i.test(query);
+      const agentKey = ({ 'لقمان': 'loqman', 'أبرار': 'abrar', 'أسيل': 'aseel', 'حنان': 'hanan', 'عبدالرحمان': 'abderrahman' } as Record<string,string>)[addressed || ''] || 'zein';
       if (isCompanyCommand) {
         try {
           if (!isSupabaseConfigured || !supabase) throw new Error('اتصال قاعدة البيانات غير مهيأ في هذه النسخة.');
@@ -307,27 +310,31 @@ export const VoiceAssistantModal: React.FC<VoiceAssistantModalProps> = ({
           if (companyError) throw companyError;
           const { data: manager, error: managerError } = await supabase
             .from('company_employees').select('id,display_name,activation_status')
-            .eq('company_id', company.id).eq('agent_key','zein').maybeSingle();
+            .eq('company_id', company.id).eq('agent_key',agentKey).maybeSingle();
           if (managerError) throw managerError;
-          if (!manager || manager.activation_status !== 'active') throw new Error('زين غير مفعّل حالياً؛ لم يُرسل الأمر.');
+          if (!manager || manager.activation_status !== 'active') throw new Error('هذا الموظف غير مفعّل حالياً؛ لم يُرسل الأمر.');
           const { data: run, error: insertError } = await supabase
             .from('company_agent_runs')
             .insert({ company_id: company.id, employee_id: manager.id, requested_by: authUser.id,
-              input: { instruction: query, requested_agent: 'zein', source: 'voice_assistant' }, status: 'queued' })
+              input: { instruction: query, requested_agent: agentKey, source: 'voice_assistant' }, status: 'queued' })
             .select('id').single();
           if (insertError) throw insertError;
           const { data: result, error: invokeError } = await supabase.functions.invoke(
             'company-agent-orchestrator', { body: { run_id: run.id } }
           );
-          if (invokeError) throw invokeError;
+          if (invokeError) {
+            const body = await (invokeError as any).context?.json?.().catch(() => null);
+            if (body?.code === 'MISSING_MODEL_SECRET') throw new Error('مفتاح GEMINI_API_KEY غير مضاف في Supabase. بقي الطلب في قائمة الانتظار.');
+            throw new Error(body?.error || invokeError.message);
+          }
           if (result?.error) throw new Error(result.error);
           const { data: savedRun, error: readError } = await supabase
             .from('company_agent_runs').select('status,output,error').eq('id',run.id).single();
           if (readError) throw readError;
           if (savedRun.status !== 'succeeded') throw new Error(savedRun.error || 'لم يؤكد محرك زين اكتمال الطلب.');
           const outputText = typeof savedRun.output === 'string' ? savedRun.output :
-            (savedRun.output?.summary || savedRun.output?.report || JSON.stringify(savedRun.output));
-          const companyReply = outputText || 'اكتمل تشغيل زين، لكن لم يُرجع تقريراً نصياً.';
+            (savedRun.output?.text || savedRun.output?.summary || savedRun.output?.report || JSON.stringify(savedRun.output));
+          const companyReply = outputText || 'اكتمل التشغيل، لكن لم يُرجع تقريراً نصياً.';
           setMessages(prev => [...prev, {
             id: `company_${Date.now()}`, sender: 'assistant', text: companyReply,
             speechText: companyReply, timestamp: new Date().toLocaleTimeString('ar-DZ',{hour:'2-digit',minute:'2-digit'}),

@@ -10,7 +10,7 @@ export default function CompanyOfficeLive(){
  const [user,setUser]=useState<any>(null),[company,setCompany]=useState<any>(null);
  const [employees,setEmployees]=useState<Employee[]>([]),[tasks,setTasks]=useState<Task[]>([]),[runs,setRuns]=useState<Run[]>([]),[approvals,setApprovals]=useState<Approval[]>([]);
  const [tab,setTab]=useState('home'),[title,setTitle]=useState(''),[assignee,setAssignee]=useState(''),[instruction,setInstruction]=useState('');
- const [busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
+ const [busy,setBusy]=useState(false),[agentKey,setAgentKey]=useState('zein'),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const refresh=useCallback(async()=>{
   if(!supabase)throw new Error('إعداد Supabase غير مكتمل');
   const {data:{user:u},error:ue}=await supabase.auth.getUser();if(ue&&ue.name!=='AuthSessionMissingError')throw ue;setUser(u);
@@ -39,9 +39,9 @@ export default function CompanyOfficeLive(){
    const {data:membership,error:membershipError}=await supabase.from('company_members').select('role').eq('company_id',company.id).eq('user_id',user.id).maybeSingle();
    if(membershipError)throw membershipError;
    if(!membership||!['owner','admin'].includes(membership.role))throw new Error('تنفيذ أوامر الشركة متاح للمالك أو المدير المخوّل فقط.');
-   const manager=employees.find(e=>e.agent_key==='zein'&&e.activation_status==='active');
-   if(!manager)throw new Error('زين غير مفعّل حالياً؛ لم يُنشأ طلب تشغيل.');
-   const {data:run,error:insertError}=await supabase.from('company_agent_runs').insert({company_id:company.id,employee_id:manager.id,requested_by:user.id,input:{instruction:instruction.trim(),requested_agent:'zein'},status:'queued'}).select('id').single();
+   const manager=employees.find(e=>e.agent_key===agentKey&&e.activation_status==='active');
+   if(!manager)throw new Error('هذا الموظف غير مفعّل حالياً؛ لم يُنشأ طلب تشغيل.');
+   const {data:run,error:insertError}=await supabase.from('company_agent_runs').insert({company_id:company.id,employee_id:manager.id,requested_by:user.id,input:{instruction:instruction.trim(),requested_agent:agentKey},status:'queued'}).select('id').single();
    if(insertError)throw insertError;
    setInstruction('');
    const {data:result,error:invokeError}=await supabase.functions.invoke('company-agent-orchestrator',{body:{run_id:run.id}});
@@ -52,7 +52,7 @@ export default function CompanyOfficeLive(){
     throw new Error(body?.error||invokeError.message);
    }
    if(result?.error)throw new Error(result.error);
-   setNotice('تم إرسال الطلب إلى زين. جارٍ تحديث سجل التنفيذ.');
+   setNotice('تم تنفيذ الطلب. تجد الرد في السجل أدناه.');
    await refresh();
   }catch(e:any){setError(e?.message||'تعذر إرسال الطلب إلى زين. لم يتم تأكيد التنفيذ.');}
   finally{setBusy(false);}
@@ -71,7 +71,7 @@ export default function CompanyOfficeLive(){
   {tab==='home'&&<><div className="stats"><Metric n={employees.length} t="أعضاء الفريق"/><Metric n={tasks.length} t="المهام"/><Metric n={runs.length} t="طلبات الوكلاء"/><Metric n={employees.filter(e=>e.activation_status==='active').length} t="وكلاء نشطون فعلياً"/></div><h2>مكتب القيادة</h2><div className="owner">👑 {company.owner_display_name} · المالك وصاحب القرار</div><div className="manager">⭐ زين · المدير العام والمنسق <small>محرك زين منشور؛ التشغيل يتطلب تهيئة Gemini وتفعيل الموظف</small></div><div className="grid">{employees.filter(e=>e.agent_key!=='zein').map(e=><Person key={e.id} e={e}/>)}</div></>}
   {tab==='team'&&<><h2>الموظفون والوكلاء</h2><div className="grid">{employees.map(e=><Person key={e.id} e={e}/>)}</div></>}
   {tab==='tasks'&&<><h2>إدارة المهام</h2><section className="panel"><input value={title} onChange={e=>setTitle(e.target.value)} placeholder="عنوان المهمة"/><select value={assignee} onChange={e=>setAssignee(e.target.value)}><option value="">دون تعيين</option>{employees.map(e=><option key={e.id} value={e.id}>{e.display_name}</option>)}</select><button disabled={busy||!title.trim()} onClick={addTask}>إضافة مهمة</button></section><div className="list">{tasks.map(t=><article key={t.id}><div><b>{t.title}</b><small>{ar[t.status]||t.status} · {t.priority}</small></div><button className="ghost" onClick={()=>changeTask(t)}>تغيير الحالة</button></article>)}</div></>}
-  {tab==='agents'&&<><h2>مركز عمليات الوكلاء</h2><p>تُسجل الأوامر وتُرسل إلى محرك التنفيذ الآمن. يلزم تهيئة GEMINI_API_KEY وتفعيل الموظف قبل بدء التشغيل.</p><section className="panel"><textarea value={instruction} onChange={e=>setInstruction(e.target.value)} placeholder="اكتب توجيهاً لزين…"/><button disabled={busy||!instruction.trim()} onClick={sendToManager}>تسجيل الطلب</button></section><div className="list">{runs.map(r=><article key={r.id}><div><b>{r.input?.instruction||'طلب تشغيل'}</b><small>{ar[r.status]||r.status}</small>{r.output?.text&&<small style={{whiteSpace:'pre-wrap'}}>{r.output.text}</small>}{r.error&&<small className="bad">{r.error}</small>}</div><small>{new Date(r.created_at).toLocaleString('ar-DZ')}</small></article>)}</div></>}
+  {tab==='agents'&&<><h2>مركز عمليات الوكلاء</h2><p>تُسجل الأوامر وتُرسل إلى محرك التنفيذ الآمن. يلزم تهيئة GEMINI_API_KEY وتفعيل الموظف قبل بدء التشغيل.</p><section className="panel"><select value={agentKey} onChange={e=>setAgentKey(e.target.value)}>{employees.filter(e=>e.agent_key&&e.activation_status==='active').map(e=><option key={e.id} value={e.agent_key!}>{e.display_name} · {e.job_title}</option>)}</select><textarea value={instruction} onChange={e=>setInstruction(e.target.value)} placeholder="اكتب توجيهك للموظف…"/><button disabled={busy||!instruction.trim()} onClick={sendToManager}>تسجيل الطلب</button></section><div className="list">{runs.map(r=><article key={r.id}><div><b>{r.input?.instruction||'طلب تشغيل'}</b><small>{ar[r.status]||r.status}</small>{r.output?.text&&<small style={{whiteSpace:'pre-wrap'}}>{r.output.text}</small>}{r.error&&<small className="bad">{r.error}</small>}</div><small>{new Date(r.created_at).toLocaleString('ar-DZ')}</small></article>)}</div></>}
   {tab==='approvals'&&<><h2>مركز الموافقات</h2><p>أي إجراء حساس يجب أن ينتظر قرار المالك.</p><div className="list">{approvals.map(a=><article key={a.id}><div><b>{a.action_type}</b><small>{a.target_ref||'بدون مرجع'} · {ar[a.status]||a.status}</small></div><small>{new Date(a.created_at).toLocaleString('ar-DZ')}</small></article>)}</div></>}
   <footer>مزامنة مباشرة مع Supabase · لا تُنفذ تغييرات إنتاجية أو إجراءات حساسة دون موافقة المالك.</footer>
  </Frame>;
