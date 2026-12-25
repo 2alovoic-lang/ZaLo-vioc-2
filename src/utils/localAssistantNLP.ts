@@ -55,8 +55,7 @@ export const processLocalNLP = (
     lower.includes('مساء الخير') ||
     lower.includes('bonjour') ||
     lower.includes('bonsoir') ||
-    lower.includes('hello') ||
-    lower.includes('hi')
+    /\b(hello|hi)\b/.test(lower)
   ) {
     return {
       intent: 'chat',

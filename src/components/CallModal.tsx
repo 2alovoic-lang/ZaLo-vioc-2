@@ -1,3 +1,5 @@
+import img_zalo_avatar_lan_1792935067919 from '../assets/images/zalo_avatar_lan_1792935067919.jpg';
+import img_zalo_avatar_user_1792935066874 from '../assets/images/zalo_avatar_user_1792935066874.jpg';
 import React, { useState, useEffect } from 'react';
 import { PhoneOff, Mic, MicOff, Video, VideoOff, Volume2, Shield } from 'lucide-react';
 import { sound } from '../utils/audio';
@@ -92,7 +94,7 @@ export const CallModal: React.FC<CallModalProps> = ({
           {type === 'video' && isVideoEnabled ? (
             <div className="w-full h-full relative rounded-2xl overflow-hidden border border-slate-700/60 bg-slate-800 flex items-center justify-center">
               <img
-                src={contactAvatar.length > 5 ? contactAvatar : '/src/assets/images/zalo_avatar_lan_1792935067919.jpg'}
+                src={contactAvatar.length > 5 ? contactAvatar : img_zalo_avatar_lan_1792935067919}
                 alt={contactName}
                 className="w-full h-full object-cover filter brightness-95"
               />
@@ -101,7 +103,7 @@ export const CallModal: React.FC<CallModalProps> = ({
               </div>
               <div className="absolute bottom-3 right-3 w-28 h-20 bg-slate-950 border border-slate-600 rounded-lg overflow-hidden shadow-lg flex items-center justify-center">
                 <img
-                  src="/src/assets/images/zalo_avatar_user_1792935066874.jpg"
+                  src={img_zalo_avatar_user_1792935066874}
                   alt="You"
                   className="w-full h-full object-cover"
                 />
