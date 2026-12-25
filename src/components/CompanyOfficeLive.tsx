@@ -45,7 +45,12 @@ export default function CompanyOfficeLive(){
    if(insertError)throw insertError;
    setInstruction('');
    const {data:result,error:invokeError}=await supabase.functions.invoke('company-agent-orchestrator',{body:{run_id:run.id}});
-   if(invokeError)throw invokeError;
+   if(invokeError){
+    const body=await (invokeError as any).context?.json?.().catch(()=>null);
+    await refresh();
+    if(body?.code==='MISSING_MODEL_SECRET')throw new Error('مفتاح GEMINI_API_KEY غير مضاف في Supabase (Edge Functions ← Secrets). بقي الطلب في قائمة الانتظار.');
+    throw new Error(body?.error||invokeError.message);
+   }
    if(result?.error)throw new Error(result.error);
    setNotice('تم إرسال الطلب إلى زين. جارٍ تحديث سجل التنفيذ.');
    await refresh();
