@@ -1,3 +1,4 @@
+import img_algerian_culinary_dishes_1793230714249 from '../assets/images/algerian_culinary_dishes_1793230714249.jpg';
 import React, { useState } from 'react';
 import {
   Utensils,
@@ -127,7 +128,7 @@ export const RestaurantsSection: React.FC<RestaurantsSectionProps> = ({
             >
               <div className="relative h-40 w-full bg-[#041019] overflow-hidden">
                 <img
-                  src={r.image || '/src/assets/images/algerian_culinary_dishes_1793230714249.jpg'}
+                  src={r.image || img_algerian_culinary_dishes_1793230714249}
                   alt={r.name}
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover brightness-95 hover:scale-105 transition-transform duration-300"

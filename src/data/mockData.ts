@@ -1,3 +1,7 @@
+import img_zalo_avatar_lan_1792935067919 from '../assets/images/zalo_avatar_lan_1792935067919.jpg';
+import img_zalo_avatar_minh_1792935068533 from '../assets/images/zalo_avatar_minh_1792935068533.jpg';
+import img_zalo_avatar_user_1792935066874 from '../assets/images/zalo_avatar_user_1792935066874.jpg';
+import img_zalo_travel_moment_1792935069094 from '../assets/images/zalo_travel_moment_1792935069094.jpg';
 import { Contact, Conversation, Message, MomentPost, CloudItem, UserProfile } from '../types';
 
 export const currentUser: UserProfile = {
@@ -6,7 +10,7 @@ export const currentUser: UserProfile = {
   email: '2alovoic@gmail.com',
   phone: '+84 988 225 688',
   bio: '✨ ZaLo Voici - Không gian kết nối thông minh & bảo mật',
-  avatar: '/src/assets/images/zalo_avatar_user_1792935066874.jpg',
+  avatar: img_zalo_avatar_user_1792935066874,
   status: 'Đang hoạt động',
   language: 'vi',
   soundEnabled: true,
@@ -27,7 +31,7 @@ export const initialContacts: Contact[] = [
   {
     id: 'user_lan',
     name: 'Lan Anh',
-    avatar: '/src/assets/images/zalo_avatar_lan_1792935067919.jpg',
+    avatar: img_zalo_avatar_lan_1792935067919,
     status: 'online',
     lastSeen: 'Vừa mới truy cập',
     phone: '+84 912 345 678',
@@ -37,7 +41,7 @@ export const initialContacts: Contact[] = [
   {
     id: 'user_minh',
     name: 'Minh Tuấn (Kỹ Thuật)',
-    avatar: '/src/assets/images/zalo_avatar_minh_1792935068533.jpg',
+    avatar: img_zalo_avatar_minh_1792935068533,
     status: 'online',
     lastSeen: '10 phút trước',
     phone: '+84 903 889 123',
@@ -89,7 +93,7 @@ export const initialConversations: Conversation[] = [
     id: 'conv_lan',
     isGroup: false,
     name: 'Lan Anh',
-    avatar: '/src/assets/images/zalo_avatar_lan_1792935067919.jpg',
+    avatar: img_zalo_avatar_lan_1792935067919,
     members: ['user_main', 'user_lan'],
     unreadCount: 1,
     pinnedMessage: '📌 Hẹn gặp nhau ở Hạ Long cuối tuần này nhé!',
@@ -139,7 +143,7 @@ export const initialConversations: Conversation[] = [
     id: 'conv_minh',
     isGroup: false,
     name: 'Minh Tuấn (Kỹ Thuật)',
-    avatar: '/src/assets/images/zalo_avatar_minh_1792935068533.jpg',
+    avatar: img_zalo_avatar_minh_1792935068533,
     members: ['user_main', 'user_minh'],
     unreadCount: 0,
     category: 'work',
@@ -215,7 +219,7 @@ export const initialMessages: Record<string, Message[]> = {
       timestamp: '10:36',
       status: 'seen',
       type: 'image',
-      mediaUrl: '/src/assets/images/zalo_travel_moment_1792935069094.jpg',
+      mediaUrl: img_zalo_travel_moment_1792935069094,
       reactions: { '❤️': 3, '😮': 1 },
     },
     {
@@ -396,11 +400,11 @@ export const initialMoments: MomentPost[] = [
     author: {
       id: 'user_lan',
       name: 'Lan Anh',
-      avatar: '/src/assets/images/zalo_avatar_lan_1792935067919.jpg',
+      avatar: img_zalo_avatar_lan_1792935067919,
     },
     timestamp: '2 giờ trước',
     content: 'Bình minh trên Vịnh Hạ Long kỳ vĩ! Nắng sớm nhuộm vàng các hòn đảo đá vôi, mặt nước phẳng như gương. Một buổi sáng thật bình yên và tràn đầy năng lượng! 🌅⛵',
-    images: ['/src/assets/images/zalo_travel_moment_1792935069094.jpg'],
+    images: [img_zalo_travel_moment_1792935069094],
     likes: {
       count: 24,
       hasLiked: true,
@@ -410,14 +414,14 @@ export const initialMoments: MomentPost[] = [
       {
         id: 'c1',
         author: 'Minh Tuấn',
-        avatar: '/src/assets/images/zalo_avatar_minh_1792935068533.jpg',
+        avatar: img_zalo_avatar_minh_1792935068533,
         text: 'Góc chụp đỉnh quá chị Lan Anh ơi! Biển Hạ Long màu xanh ngọc bích đẹp mê.',
         time: '1 giờ trước',
       },
       {
         id: 'c2',
         author: 'ZaLo Voici',
-        avatar: '/src/assets/images/zalo_avatar_user_1792935066874.jpg',
+        avatar: img_zalo_avatar_user_1792935066874,
         text: 'Tuyệt đẹp! Chúc em có kỳ nghỉ thật nhiều trải nghiệm thú vị nhé.',
         time: '30 phút trước',
       },
@@ -428,7 +432,7 @@ export const initialMoments: MomentPost[] = [
     author: {
       id: 'user_main',
       name: 'ZaLo Voici',
-      avatar: '/src/assets/images/zalo_avatar_user_1792935066874.jpg',
+      avatar: img_zalo_avatar_user_1792935066874,
     },
     timestamp: 'Hôm qua',
     content: 'Chào mừng tất cả mọi người đến với ZaLo Voici! Nền tảng nhắn tin, gọi video, chia sẻ khoảnh khắc với trải nghiệm siêu mượt mà và bảo mật. Hãy cùng trải nghiệm và kết nối nhé! 💙✨',

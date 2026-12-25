@@ -167,6 +167,7 @@ async function executeGeminiCall(
         systemInstruction: SYSTEM_PROMPT,
         responseMimeType: 'application/json',
         temperature: 0.7,
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
         abortSignal: controller.signal,
       },
     });
@@ -269,8 +270,8 @@ export async function handleAssistantRequest(req: any, res: any) {
       attempts = attempt + 1;
 
       try {
-        // Individual call timeout: 7000ms on first, 5000ms on retries
-        const callTimeout = attempt === 0 ? 7000 : 5000;
+        // Individual call timeout: 25s on first, 15s on retries
+        const callTimeout = attempt === 0 ? 25000 : 15000;
         const geminiResult = await executeGeminiCall(ai, trimmedMessage, context, callTimeout);
 
         // Validate structure from Gemini

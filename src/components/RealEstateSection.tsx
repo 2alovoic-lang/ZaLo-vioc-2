@@ -1,3 +1,4 @@
+import img_alger_real_estate_f3_1793230713975 from '../assets/images/alger_real_estate_f3_1793230713975.jpg';
 import React, { useState } from 'react';
 import {
   Home,
@@ -100,7 +101,7 @@ export const RealEstateSection: React.FC<RealEstateSectionProps> = ({
           >
             <div className="relative h-44 w-full bg-[#041019] overflow-hidden">
               <img
-                src={item.images[0] || '/src/assets/images/alger_real_estate_f3_1793230713975.jpg'}
+                src={item.images[0] || img_alger_real_estate_f3_1793230713975}
                 alt={item.title}
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover brightness-95 hover:scale-105 transition-transform duration-300"

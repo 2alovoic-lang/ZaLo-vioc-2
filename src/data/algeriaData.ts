@@ -1,3 +1,6 @@
+import img_alger_real_estate_f3_1793230713975 from '../assets/images/alger_real_estate_f3_1793230713975.jpg';
+import img_algerian_culinary_dishes_1793230714249 from '../assets/images/algerian_culinary_dishes_1793230714249.jpg';
+import img_el_aurassi_hotel_algiers_1793230714228 from '../assets/images/el_aurassi_hotel_algiers_1793230714228.jpg';
 import { AlgerianWilaya, MarketProduct, RealEstateListing, Restaurant, BookingService } from '../types/algeria';
 
 export const ALGERIAN_WILAYAS: AlgerianWilaya[] = [
@@ -145,7 +148,7 @@ export const INITIAL_REAL_ESTATE: RealEstateListing[] = [
     wilaya: 'الجزائر العاصمة',
     commune: 'بئر مراد رايس',
     images: [
-      '/src/assets/images/alger_real_estate_f3_1793230713975.jpg',
+      img_alger_real_estate_f3_1793230713975,
     ],
     agent: {
       name: 'وكالة بئر مراد رايس العقارية',
@@ -166,7 +169,7 @@ export const INITIAL_REAL_ESTATE: RealEstateListing[] = [
     wilaya: 'الجزائر العاصمة',
     commune: 'دالي إبراهيم',
     images: [
-      '/src/assets/images/alger_real_estate_f3_1793230713975.jpg',
+      img_alger_real_estate_f3_1793230713975,
     ],
     agent: {
       name: 'وكالة الأطلس العقارية',
@@ -187,7 +190,7 @@ export const INITIAL_REAL_ESTATE: RealEstateListing[] = [
     wilaya: 'الجزائر العاصمة',
     commune: 'الحراش',
     images: [
-      '/src/assets/images/alger_real_estate_f3_1793230713975.jpg',
+      img_alger_real_estate_f3_1793230713975,
     ],
     agent: {
       name: 'وكالة الوسط العقارية',
@@ -208,14 +211,14 @@ export const INITIAL_RESTAURANTS: Restaurant[] = [
     rating: 4.8,
     minOrderDzd: 800,
     deliveryFeeDzd: 200,
-    image: '/src/assets/images/algerian_culinary_dishes_1793230714249.jpg',
+    image: img_algerian_culinary_dishes_1793230714249,
     menu: [
       {
         id: 'dish_roma_1',
         name: 'بيتزا روما كلاسيك بالفطر والجبن',
         priceDzd: 950,
         description: 'عجينة نابولية طازجة وصلصة طماطم إيطالية مع جبن موزاريلا طبيعي.',
-        image: '/src/assets/images/algerian_culinary_dishes_1793230714249.jpg',
+        image: img_algerian_culinary_dishes_1793230714249,
       },
     ],
   },
@@ -228,14 +231,14 @@ export const INITIAL_RESTAURANTS: Restaurant[] = [
     rating: 4.6,
     minOrderDzd: 1500,
     deliveryFeeDzd: 250,
-    image: '/src/assets/images/algerian_culinary_dishes_1793230714249.jpg',
+    image: img_algerian_culinary_dishes_1793230714249,
     menu: [
       {
         id: 'dish_jardin_1',
         name: 'رشتة عاصمية وكسكسي ملكي',
         priceDzd: 1350,
         description: 'أطباق تقليدية جزائرية محضرة بأيدي طهاة عاصميين مع بهارات القرفة واللفت.',
-        image: '/src/assets/images/algerian_culinary_dishes_1793230714249.jpg',
+        image: img_algerian_culinary_dishes_1793230714249,
       },
     ],
   },
@@ -248,14 +251,14 @@ export const INITIAL_RESTAURANTS: Restaurant[] = [
     rating: 4.4,
     minOrderDzd: 600,
     deliveryFeeDzd: 150,
-    image: '/src/assets/images/algerian_culinary_dishes_1793230714249.jpg',
+    image: img_algerian_culinary_dishes_1793230714249,
     menu: [
       {
         id: 'dish_eldjazair_1',
         name: 'سندويتش كرانتيتا وسكالوب مشوي',
         priceDzd: 450,
         description: 'خبز طازج مع الهريسة والبطاطا المقلية وصلصة الجبن.',
-        image: '/src/assets/images/algerian_culinary_dishes_1793230714249.jpg',
+        image: img_algerian_culinary_dishes_1793230714249,
       },
     ],
   },
@@ -271,7 +274,7 @@ export const INITIAL_BOOKINGS: BookingService[] = [
     priceDzd: 8500,
     rating: 5.0,
     availableSlots: ['2026-05-24', '2026-05-25'],
-    image: '/src/assets/images/el_aurassi_hotel_algiers_1793230714228.jpg',
+    image: img_el_aurassi_hotel_algiers_1793230714228,
     description: 'إقامة فاخرة 5 نجوم تطل على خليج وميناء الجزائر، مسبح مفتوح وخدمة ممتازة.',
   },
   {
@@ -283,7 +286,7 @@ export const INITIAL_BOOKINGS: BookingService[] = [
     priceDzd: 4200,
     rating: 4.7,
     availableSlots: ['08:00 صباحاً', '17:30 مساءً'],
-    image: '/src/assets/images/el_aurassi_hotel_algiers_1793230714228.jpg',
+    image: img_el_aurassi_hotel_algiers_1793230714228,
     description: 'رحلة داخلية سريعة ومريحة مع وزن حقائب 20 كغ ووجبة خفيفة.',
   },
   {
@@ -295,7 +298,7 @@ export const INITIAL_BOOKINGS: BookingService[] = [
     priceDzd: 500,
     rating: 4.8,
     availableSlots: ['طوال اليوم: 10:00 - 19:00'],
-    image: '/src/assets/images/el_aurassi_hotel_algiers_1793230714228.jpg',
+    image: img_el_aurassi_hotel_algiers_1793230714228,
     description: 'تذكرة دخول شاملة لكافة الأجنحة والندوات الثقافية والعلمية.',
   },
   {
@@ -307,7 +310,7 @@ export const INITIAL_BOOKINGS: BookingService[] = [
     priceDzd: 2000,
     rating: 4.7,
     availableSlots: ['خلال ساعتين', 'صباح الغد 10:00', 'مساء الغد 15:00'],
-    image: '/src/assets/images/el_aurassi_hotel_algiers_1793230714228.jpg',
+    image: img_el_aurassi_hotel_algiers_1793230714228,
     description: 'إصلاح تسربات المياه، سخانات الغاز، وتركيب اللوحات الكهربائية بضمان الجودة.',
   },
 ];

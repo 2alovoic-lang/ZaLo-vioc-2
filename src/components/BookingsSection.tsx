@@ -1,3 +1,4 @@
+import img_el_aurassi_hotel_algiers_1793230714228 from '../assets/images/el_aurassi_hotel_algiers_1793230714228.jpg';
 import React, { useState } from 'react';
 import {
   Calendar,
@@ -62,7 +63,7 @@ export const BookingsSection: React.FC<BookingsSectionProps> = ({
       <div className="bg-[#071d2b] rounded-2xl border border-cyan-500/30 overflow-hidden shadow-xl space-y-3">
         <div className="relative h-48 w-full bg-[#041019] overflow-hidden">
           <img
-            src="/src/assets/images/el_aurassi_hotel_algiers_1793230714228.jpg"
+            src={img_el_aurassi_hotel_algiers_1793230714228}
             alt="فندق الأوراسي الفاخر في الجزائر العاصمة"
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover brightness-95"
