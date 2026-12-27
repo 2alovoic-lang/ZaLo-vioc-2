@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useZineAuth } from "./AuthGate";
+import LiveVoiceControl from "./LiveVoiceControl";
 import { Activity, ArrowUp, Bell, CircleHelp, Download, Headphones, History, Mic, MicOff, Settings2, ShieldCheck, Sparkles, Volume2, Trash2, Menu, Home, MessageCircle, Users, LifeBuoy, BriefcaseBusiness, FileText, Star , UserRound, Facebook, Instagram } from "lucide-react";
 
 type Message = { id: number; role: "user" | "zine"; text: string };
@@ -189,6 +190,7 @@ export default function App() {
           </button>
         </div>
         <div className="voice-caption">{listening ? "أستمع إليك الآن" : "اضغط على الميكروفون للتحدث"}</div>
+        <LiveVoiceControl accessToken={session.access_token} />
       </section>
 
       <section className="conversation">
