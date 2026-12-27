@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { GoogleGenAI, InteractionWebRTCTransport } from "@google/genai";
 import { Headphones, PhoneOff, LoaderCircle } from "lucide-react";
 
@@ -17,13 +17,24 @@ export default function LiveVoiceControl({ accessToken }: Props) {
     receiveRef.current = false;
     const active = sessionRef.current;
     sessionRef.current = null;
-    try { await active?.complete(); } catch { /* session may already be closed */ }
-    streamRef.current?.getTracks().forEach((track) => track.stop());
+    const media = streamRef.current;
     streamRef.current = null;
+    media?.getTracks().forEach((track) => track.stop());
     if (audioRef.current) audioRef.current.srcObject = null;
+    try { await active?.complete(); } catch { /* session may already be closed */ }
     setPhase("offline");
     setMessage("انتهت المحادثة الصوتية التجريبية");
   };
+
+  useEffect(() => () => {
+    receiveRef.current = false;
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    const active = sessionRef.current;
+    sessionRef.current = null;
+    if (active?.complete) void active.complete().catch(() => {});
+    if (audioRef.current) audioRef.current.srcObject = null;
+  }, []);
 
   const start = async () => {
     if (phase !== "offline") return;
@@ -77,6 +88,15 @@ export default function LiveVoiceControl({ accessToken }: Props) {
           }
         } catch {
           if (receiveRef.current) setMessage("انقطع تدفق الصوت. أوقف الجلسة وأعد المحاولة.");
+        } finally {
+          if (receiveRef.current) {
+            receiveRef.current = false;
+            sessionRef.current = null;
+            streamRef.current?.getTracks().forEach((track) => track.stop());
+            streamRef.current = null;
+            if (audioRef.current) audioRef.current.srcObject = null;
+            setPhase("offline");
+          }
         }
       })();
     } catch (error) {
