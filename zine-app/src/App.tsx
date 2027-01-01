@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { useZineAuth } from "./AuthGate";
-import LiveVoiceControl from "./LiveVoiceControl";
 import { Activity, ArrowUp, Bell, CircleHelp, Download, Headphones, History, Mic, MicOff, Settings2, ShieldCheck, Sparkles, Volume2, Trash2, Menu, Home, MessageCircle, Users, LifeBuoy, BriefcaseBusiness, FileText, Star , UserRound, Facebook, Instagram } from "lucide-react";
 
 type Message = { id: number; role: "user" | "zine"; text: string };
@@ -39,7 +38,7 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const [autoSpeak, setAutoSpeak] = useState(() => localStorage.getItem("zine-auto-speak") === "true");
+  const [autoSpeak, setAutoSpeak] = useState(() => localStorage.getItem("zine-auto-speak") !== "false");
   const recognition = useRef<SpeechRecognitionLike | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
   const voiceStream = useRef<MediaStream | null>(null);
@@ -154,7 +153,8 @@ export default function App() {
           const payload = await response.json().catch(() => ({}));
           if (!response.ok || typeof payload.transcript !== "string") throw new Error(payload.error || "تعذّر فهم التسجيل.");
           setDraft((current) => current ? current + " " + payload.transcript : payload.transcript);
-          setNotice("تم تحويل كلامك إلى نص. راجعه ثم أرسله إلى زين.");
+          setNotice("تم فهم كلامك. زين يجهّز الرد الصوتي…");
+          void send(payload.transcript.trim());
         } catch (error) {
           setNotice(error instanceof Error ? error.message : "تعذّر تحويل الصوت إلى نص.");
         } finally { setTranscribing(false); }
@@ -179,8 +179,8 @@ export default function App() {
     if (!recording) setNotice("تم إيقاف الاستماع.");
   };
 
-  const send = async () => {
-    const text = draft.trim();
+  const send = async (spokenText?: string) => {
+    const text = (spokenText ?? draft).trim();
     if (!text || sending) return;
 
     const userMessage: Message = { id: Date.now(), role: "user", text };
@@ -302,7 +302,6 @@ export default function App() {
           </button>
         </div>
         <div className="voice-caption">{transcribing ? "أحوّل صوتك إلى نص…" : recording ? "أستمع إليك الآن" : "اضغط على الميكروفون للتحدث"}</div>
-        <LiveVoiceControl accessToken={session.access_token} />
       </section>
 
       <section className="conversation">
