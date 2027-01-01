@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useZineAuth } from "./AuthGate";
-import { Activity, ArrowUp, Bell, CircleHelp, Download, Headphones, History, Mic, MicOff, Settings2, ShieldCheck, Sparkles, Volume2, Trash2, Menu, Home, MessageCircle, Users, LifeBuoy, BriefcaseBusiness, FileText, Star , UserRound, Facebook, Instagram } from "lucide-react";
+import { Activity, ArrowUp, CircleHelp, Download, History, Mic, MicOff, Settings2, ShieldCheck, Sparkles, Volume2, Trash2, Menu, Home, MessageCircle, Users, LifeBuoy, UserRound } from "lucide-react";
 
 type Message = { id: number; role: "user" | "zine"; text: string };
 type SpeechRecognitionLike = {
@@ -33,10 +33,9 @@ export default function App() {
   const [sending, setSending] = useState(false);
   const [listening, setListening] = useState(false);
   const [notice, setNotice] = useState("زين جاهز لاستقبال رسالتك.");
-  const [activeTab, setActiveTab] = useState<"zine" | "history" | "team" | "settings" | "tasks" | "support" | "files" | "favorites" | "services">("zine");
+  const [activeTab, setActiveTab] = useState<"zine" | "history" | "team" | "settings" | "support" | "services">("zine");
   const [voiceLanguage, setVoiceLanguage] = useState(() => localStorage.getItem("zine-voice-language") || "ar-DZ");
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [autoSpeak, setAutoSpeak] = useState(() => localStorage.getItem("zine-auto-speak") !== "false");
   const recognition = useRef<SpeechRecognitionLike | null>(null);
@@ -340,7 +339,7 @@ export default function App() {
           <div className="brand-mark">Z</div>
           <div><strong>Zine</strong><span>مساعدك الشخصي</span></div>
         </div>
-        <div className="top-actions"><button className="icon-button" aria-label="الإشعارات" onClick={() => setNotificationsOpen(!notificationsOpen)}><Bell size={19} /></button><button className="icon-button" aria-label="الحساب" onClick={() => setProfileOpen(!profileOpen)}><UserRound size={18}/></button>{notificationsOpen && <div className="header-popover"><b>الإشعارات</b><p>لا توجد إشعارات جديدة حالياً.</p></div>}{profileOpen && <div className="header-popover profile-popover"><b>{session.user.email}</b><button onClick={() => setActiveTab("settings")}>إعدادات الحساب</button><button onClick={() => void signOut()}>تسجيل الخروج</button></div>}</div>
+        <div className="top-actions"><button className="icon-button" aria-label="الحساب" onClick={() => setProfileOpen(!profileOpen)}><UserRound size={18}/></button>{profileOpen && <div className="header-popover profile-popover"><b>{session.user.email}</b><button onClick={() => setActiveTab("settings")}>إعدادات الحساب</button><button onClick={() => void signOut()}>تسجيل الخروج</button></div>}</div>
       </header>
 
 
@@ -351,11 +350,8 @@ export default function App() {
         <button className={activeTab === "zine" ? "active" : ""} onClick={() => {setActiveTab("zine");setSidebarOpen(false)}}><Home/> الرئيسية</button>
         <button className={activeTab === "history" ? "active" : ""} onClick={() => {setActiveTab("history");setSidebarOpen(false)}}><MessageCircle/> المحادثات</button>
         <span className="nav-caption">إدارة العمل</span>
-        <button className={activeTab === "tasks" ? "active" : ""} onClick={() => {setActiveTab("tasks");setSidebarOpen(false)}}><BriefcaseBusiness/> المهام</button>
         <button className={activeTab === "team" ? "active" : ""} onClick={() => {setActiveTab("team");setSidebarOpen(false)}}><Users/> فريق العمل</button>
-        <button className={activeTab === "files" ? "active" : ""} onClick={() => {setActiveTab("files");setSidebarOpen(false)}}><FileText/> الملفات</button>
         <span className="nav-caption">الخدمات</span>\n        <button className={activeTab === "services" ? "active" : ""} onClick={() => {setActiveTab("services");setSidebarOpen(false)}}><CircleHelp/> خدمات أخرى</button>\n        <span className="nav-caption">شخصي</span>
-        <button className={activeTab === "favorites" ? "active" : ""} onClick={() => {setActiveTab("favorites");setSidebarOpen(false)}}><Star/> المفضلة</button>
         <button className={activeTab === "settings" ? "active" : ""} onClick={() => {setActiveTab("settings");setSidebarOpen(false)}}><Settings2/> الإعدادات</button>
         <button className={activeTab === "support" ? "active" : ""} onClick={() => {setActiveTab("support");setSidebarOpen(false)}}><LifeBuoy/> المساعدة والدعم</button>
         <div className="sidebar-foot">● {cloudMemory ? "الذاكرة السحابية متصلة" : "الذاكرة المحلية"}</div>
@@ -412,22 +408,7 @@ export default function App() {
         <div className="notice"><ShieldCheck size={14} /><span>{notice}</span></div>
       </section>
 
-      <section className="quick-actions">
-        <div className="section-heading"><div><span className="section-kicker">ابدأ بسهولة</span><h2>ماذا تريد أن تفعل؟</h2></div></div>
-        <div className="action-grid">
-          <button onClick={() => setDraft("أعطني ملخصاً عن مهامي ومشاريعي")}><span><Activity /></span><b>ملخص مهامي</b><small>متابعة التقدم</small></button>
-          <button onClick={() => setDraft("ساعدني في التخطيط ليومي")}><span><Sparkles /></span><b>خطط ليومي</b><small>تنظيم الأولويات</small></button>
-          <button onClick={() => setDraft("أريد البحث عن معلومة")}><span><CircleHelp /></span><b>ابحث عن معلومة</b><small>اسأل زين</small></button>
-          <button onClick={() => setDraft("أريد إدارة فريق العمل")}><span><Headphones /></span><b>فريق العمل</b><small>المهام والتنسيق</small></button>
-        </div>
-      </section>
-
-
-
-      {activeTab === "services" && <section className="extra-panel"><div className="section-heading"><div><span className="section-kicker">ZaLoVoice</span><h2>خدمات أخرى</h2></div><CircleHelp/></div><p className="panel-intro">دليل الخدمات الجزائرية التي نعمل على إضافتها إلى زين. هذه الأقسام تعريفية حالياً؛ لا يتم تنفيذ حجز أو طلب أو دفع قبل ربط مزود موثوق والتحقق من توفر الخدمة.</p><div className="service-grid"><article><b>صيدليات الحراسة</b><p>البحث عن الصيدليات المناوبة وتوفر الأدوية من مصادر محلية موثوقة.</p><span className="local-tag">قيد التطوير</span></article><article><b>التبرع بالدم</b><p>معلومات مراكز التبرع وطلبات المتبرعين مع حماية بياناتهم.</p><span className="local-tag">قيد التطوير</span></article><article><b>السياحة والرحلات</b><p>اكتشاف الوجهات والإقامة والأنشطة السياحية داخل الجزائر وخارجها.</p><span className="local-tag">قيد التطوير</span></article><article><b>الوظائف وفرص العمل</b><p>البحث عن عروض العمل وفرزها حسب الولاية والمجال.</p><span className="local-tag">قيد التطوير</span></article><article><b>السكن والعقارات</b><p>البحث عن عروض البيع والكراء ومقارنة التفاصيل المتاحة.</p><span className="local-tag">قيد التطوير</span></article><article><b>النقل والتسوق والمطاعم</b><p>الوصول إلى خدمات محلية وحجوزات عند توفر شركاء ومصادر مؤكدة.</p><span className="local-tag">قيد التطوير</span></article></div></section>}\n\n      {activeTab === "tasks" && <section className="extra-panel"><div className="section-heading"><div><span className="section-kicker">إدارة العمل</span><h2>المهام</h2></div><BriefcaseBusiness/></div><p className="panel-intro">ستظهر هنا المهام المشتركة مع زين والفريق بعد تفعيل الجسر والتحقق من الصلاحيات. لا توجد مهام سحابية معروضة الآن.</p><span className="local-tag">قيد الربط</span></section>}
-      {activeTab === "files" && <section className="extra-panel"><div className="section-heading"><div><span className="section-kicker">مساحتك الشخصية</span><h2>الملفات</h2></div><FileText/></div><p className="panel-intro">رفع الملفات والتخزين السحابي غير مفعّلين بعد. ستُضاف هذه الميزة بعد تحديد الصلاحيات وسياسة التخزين.</p></section>}
-      {activeTab === "favorites" && <section className="extra-panel"><div className="section-heading"><div><span className="section-kicker">شخصي</span><h2>المفضلة</h2></div><Star/></div><p className="panel-intro">لا توجد عناصر محفوظة بعد. ستظهر هنا العناصر التي تختار إضافتها للمفضلة عند تفعيل الميزة.</p></section>}
-      {activeTab === "support" && <section className="extra-panel support-panel"><div className="section-heading"><div><span className="section-kicker">مركز المساعدة</span><h2>المساعدة والدعم</h2></div><LifeBuoy/></div><p className="panel-intro">نجهّز قنوات دعم رسمية لتطبيق زين. لن نضع روابط حسابات اجتماعية غير مؤكدة؛ سنضيف روابط ZaLo الرسمية بعد اعتمادها.</p><div className="support-social"><span><Facebook/> Facebook</span><span><Instagram/> Instagram</span><span><MessageCircle/> WhatsApp</span></div><div className="support-faq"><b>كيف أتحدث مع زين؟</b><p>استخدم زر الميكروفون أو اكتب في صندوق المحادثة. تُرسل رسائلك النصية إلى واجهة زين الآمنة بعد تسجيل الدخول؛ وقد تتوقف الخدمة مؤقتاً عند بلوغ حصة مزود الذكاء الاصطناعي.</p><b>هل البصمة مفعّلة؟</b><p>لا، Passkey الحقيقي لم يُنفّذ بعد؛ لن نعرضه كميزة جاهزة قبل إكمال التحقق الآمن.</p><b>هل يمكنني التواصل مع الدعم الآن؟</b><p>قناة الدعم المباشر وروابط التواصل قيد الإعداد.</p></div></section>}
+      {activeTab === "services" && <section className="extra-panel"><div className="section-heading"><div><span className="section-kicker">ZaLoVoice</span><h2>خدمات أخرى</h2></div><CircleHelp/></div><p className="panel-intro">دليل الخدمات الجزائرية التي نعمل على إضافتها إلى زين. هذه الأقسام تعريفية حالياً؛ لا يتم تنفيذ حجز أو طلب أو دفع قبل ربط مزود موثوق والتحقق من توفر الخدمة.</p><div className="service-grid"><article><b>صيدليات الحراسة</b><p>البحث عن الصيدليات المناوبة وتوفر الأدوية من مصادر محلية موثوقة.</p><span className="local-tag">قيد التطوير</span></article><article><b>التبرع بالدم</b><p>معلومات مراكز التبرع وطلبات المتبرعين مع حماية بياناتهم.</p><span className="local-tag">قيد التطوير</span></article><article><b>السياحة والرحلات</b><p>اكتشاف الوجهات والإقامة والأنشطة السياحية داخل الجزائر وخارجها.</p><span className="local-tag">قيد التطوير</span></article><article><b>الوظائف وفرص العمل</b><p>البحث عن عروض العمل وفرزها حسب الولاية والمجال.</p><span className="local-tag">قيد التطوير</span></article><article><b>السكن والعقارات</b><p>البحث عن عروض البيع والكراء ومقارنة التفاصيل المتاحة.</p><span className="local-tag">قيد التطوير</span></article><article><b>النقل والتسوق والمطاعم</b><p>الوصول إلى خدمات محلية وحجوزات عند توفر شركاء ومصادر مؤكدة.</p><span className="local-tag">قيد التطوير</span></article></div></section>}\n\n      {activeTab === "support" && <section className="extra-panel support-panel"><div className="section-heading"><div><span className="section-kicker">مركز المساعدة</span><h2>المساعدة والدعم</h2></div><LifeBuoy/></div><p className="panel-intro">نجهّز قنوات دعم رسمية لتطبيق زين. لن نضع روابط حسابات اجتماعية غير مؤكدة؛ سنضيف روابط ZaLo الرسمية بعد اعتمادها.</p><div className="support-faq"><b>كيف أتحدث مع زين؟</b><p>استخدم زر الميكروفون أو اكتب في صندوق المحادثة. تُرسل رسائلك النصية إلى واجهة زين الآمنة بعد تسجيل الدخول؛ وقد تتوقف الخدمة مؤقتاً عند بلوغ حصة مزود الذكاء الاصطناعي.</p><b>هل البصمة مفعّلة؟</b><p>لا، Passkey الحقيقي لم يُنفّذ بعد؛ لن نعرضه كميزة جاهزة قبل إكمال التحقق الآمن.</p><b>هل يمكنني التواصل مع الدعم الآن؟</b><p>قناة الدعم المباشر وروابط التواصل قيد الإعداد.</p></div></section>}
 
       {activeTab === "team" && <section className="extra-panel">
         <div className="section-heading"><div><span className="section-kicker">فريق ZaLoVoice</span><h2>فريق العمل</h2></div><span className="local-tag">عرض تعريفي</span></div>
