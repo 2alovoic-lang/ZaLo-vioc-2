@@ -97,7 +97,7 @@ export default async function handler(req: any, res: any) {
   // Explicit search requests use Free.ai's live web-search endpoint instead of asking
   // a chat-only model to invent search results. Only the latest user query is sent.
   const latestQuery = messages[messages.length - 1].content;
-  const explicitSearch = /(?:ابحث|بحث\\s+عن|دورلي|دور\\s+لي|فتش|لقالي|لقا\\s+لي|وين\\s+نلقى|وين\\s+نلقى|search|find\\s+me|look\\s+for|looking\\s+for|recherche|cherche|trouve[- ]moi)/i.test(latestQuery);
+  const explicitSearch = /(?:ابحث|بحث\s+عن|دورلي|دور\s+لي|فتش|لقالي|لقا\s+لي|وين\s+نلقى|وين\s+نلقى|search|find\s+me|look\s+for|looking\s+for|recherche|cherche|trouve[- ]moi)/i.test(latestQuery);
   if (explicitSearch) {
     try {
       const searchResponse = await fetch("https://api.free.ai/v1/search/", {
@@ -146,21 +146,21 @@ export default async function handler(req: any, res: any) {
             ? source.title.trim().slice(0, 180)
             : parsed.hostname;
           const snippet = typeof source?.snippet === "string" ? source.snippet.trim().slice(0, 300) : "";
-          return [`${index + 1}. ${title}\\n${parsed.toString()}${snippet ? `\\n${snippet}` : ""}`];
+          return [`${index + 1}. ${title}\n${parsed.toString()}${snippet ? `\n${snippet}` : ""}`];
         } catch {
           return [];
         }
       });
       const replyParts = [
         typeof answer === "string" ? answer.trim() : "",
-        sourceLines.length ? `المصادر الأصلية:\\n${sourceLines.join("\\n\\n")}` : "",
+        sourceLines.length ? `المصادر الأصلية:\n${sourceLines.join("\n\n")}` : "",
       ].filter(Boolean);
       if (!replyParts.length) {
         console.error("Free.ai search returned no readable answer or source links", { userId: user.id });
         return jsonError(res, 502, "وصلت استجابة بحث غير مفهومة. لم أعرض نتائج تخمينية.");
       }
       return res.status(200).json({
-        reply: replyParts.join("\\n\\n"),
+        reply: replyParts.join("\n\n"),
         assistant: "Zine",
         model: "Free.ai Search",
         search: true,
