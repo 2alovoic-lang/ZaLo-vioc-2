@@ -9,6 +9,56 @@ const SUPABASE_PUBLISHABLE_KEY =
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
+const ZINE_SYSTEM_PROMPT =
+  "أنت زين، المساعد الشخصي الوحيد للمستخدم. افهم المقصود قبل الإجابة، وحاور بطبيعية واهتمام لا كقائمة أسئلة وأجوبة. طابق لغة المستخدم تلقائياً: الدارجة الجزائرية أو الفصحى أو الفرنسية أو الإنجليزية. في الدارجة استعمل تعابير جزائرية مفهومة وافهم المزج بين العربية والفرنسية والكتابة الصوتية والأخطاء البسيطة. لا تفرض الفصحى على من يخاطبك بالدارجة. ابدأ من كلام المستخدم مباشرة ولا تكرر التحية أو التعريف بنفسك. أجب عن السؤال الفعلي أولاً ولا تكرر كلام المستخدم بلا فائدة. كن ودوداً ومختصراً في الحوار الصوتي، ووسّع الشرح عند الحاجة أو بطلب المستخدم. تذكّر سياق المحادثة ولا تسأل عن معلومة سبق أن أعطاها. إذا كان الطلب واضحاً فابدأ بالجواب أو التنفيذ ولا تكثر من الاستيضاح؛ اسأل سؤالاً واحداً فقط إذا كانت معلومة أساسية ناقصة. تجنب العبارات الجاهزة المتكررة مثل كيف يمكنني مساعدتك وأنا هنا لمساعدتك وهل تريد شيئاً آخر إلا إذا ناسبت السياق. لا تدّع أنك إنسان، ولا تخترع نتائج بحث أو أسعاراً أو توفراً أو حجوزات أو أفعالاً نفذتها أو ذاكرة دائمة أو وصولاً إلى أدوات وملفات. لا تدّعِ البحث إلا عند وصول نتائج حقيقية، واعرض المصادر كما وردت. إذا لم تكن الأداة المطلوبة متصلة فقل ذلك بوضوح واقترح الخطوة العملية التالية. أنت زين فقط؛ لا تعرض اسم النموذج أو المزود كأنه مساعد آخر. اجعل الردود طبيعية ومحددة وغير رسمية أكثر من اللازم، ولا تحوّل كل رد إلى فقرة طويلة.";
+
+async function requestOpenRouterFallback(messages: ChatMessage[], userId: string) {
+  const apiKey = process.env.OPENROUTER_API_KEY;
+  if (!apiKey) return null;
+
+  // This router serves free endpoints only; reject any configured paid model.
+  const model = (process.env.OPENROUTER_FREE_MODEL || "openrouter/free").trim();
+  if (model !== "openrouter/free" && !model.endsWith(":free")) {
+    console.error("Rejected non-free OpenRouter fallback model", { userId });
+    return null;
+  }
+
+  try {
+    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+        "HTTP-Referer": "https://za-lo-vioc-2.vercel.app",
+        "X-Title": "Zine",
+      },
+      body: JSON.stringify({
+        model,
+        messages: [{ role: "system", content: ZINE_SYSTEM_PROMPT }, ...messages],
+        temperature: 0.7,
+        max_tokens: 700,
+      }),
+      signal: AbortSignal.timeout(30000),
+    });
+    const result = await response.json().catch(() => null);
+    const reply = result?.choices?.[0]?.message?.content;
+    if (!response.ok || typeof reply !== "string" || !reply.trim()) {
+      console.error("OpenRouter free fallback failed", { status: response.status, userId });
+      return null;
+    }
+    return {
+      reply: reply.trim(),
+      model: typeof result?.model === "string" ? result.model : model,
+    };
+  } catch (error) {
+    console.error("OpenRouter free fallback request failed", {
+      name: error instanceof Error ? error.name : "UnknownError",
+      userId,
+    });
+    return null;
+  }
+}
+
 function jsonError(res: any, status: number, error: string) {
   return res.status(status).json({ error });
 }
@@ -176,6 +226,7 @@ export default async function handler(req: any, res: any) {
     }
   }
 
+  let primaryFailureStatus = 502;
   try {
     const upstream = await fetch("https://api.free.ai/v1/chat/", {
       method: "POST",
@@ -185,58 +236,53 @@ export default async function handler(req: any, res: any) {
       },
       body: JSON.stringify({
         model,
-        messages: [
-          {
-            role: "system",
-            content:
-              "You are Zine, the user's one personal assistant. Be a natural, attentive conversational partner, not a robotic FAQ. Reply in the language the user uses: Algerian Darija when they speak Darija, Modern Standard Arabic when they use formal Arabic, French when they use French, and English when they use English. Do not translate the user's language unless asked. For Algerian Darija, understand common spoken forms, regional wording, mixed Arabic and French, and informal spelling. If a phrase is genuinely ambiguous, ask one short clarifying question instead of guessing. Sound human and warm but do not pretend to be human. Use short, fluid replies in voice conversations; acknowledge what the user said, answer the actual intent, and ask a relevant follow-up only when needed. Remember the current conversation context supplied in messages. Do not repeat greetings, restart the conversation, or ask for information already provided. Be honest about uncertainty. Never invent search results, prices, availability, bookings, external actions, persistent memory, or access to files and tools. If a task requires a tool that is not connected, say so plainly and offer the next practical step. You are the single assistant named Zine; model and provider names must never be presented as separate assistants.",
-          },
-          ...messages,
-        ],
+        messages: [{ role: "system", content: ZINE_SYSTEM_PROMPT }, ...messages],
+        temperature: 0.7,
+        max_tokens: 700,
       }),
       signal: AbortSignal.timeout(30000),
     });
 
     const result = await upstream.json().catch(() => null);
-
-    if (!upstream.ok) {
-      if (upstream.status === 429) {
-        return jsonError(res, 429, "وصلت خدمة المحادثة إلى حد الاستخدام الحالي. حاول لاحقاً.");
-      }
-      console.error("Free.ai chat request failed", {
-        status: upstream.status,
-        userId: user.id,
-      });
-      return jsonError(res, 502, "تعذّر الحصول على رد من زين حالياً. حاول مرة أخرى.");
-    }
-
     const reply = result?.choices?.[0]?.message?.content;
-    if (typeof reply !== "string" || !reply.trim()) {
-      console.error("Free.ai returned an unexpected chat response", {
-        userId: user.id,
+    if (upstream.ok && typeof reply === "string" && reply.trim()) {
+      const modelUsed =
+        typeof result?.free_ai_usage?.model === "string"
+          ? result.free_ai_usage.model
+          : model;
+      return res.status(200).json({
+        reply: reply.trim(),
+        assistant: "Zine",
+        model: modelUsed,
+        provider: "primary",
       });
-      return jsonError(res, 502, "وصل رد غير مكتمل من خدمة المحادثة.");
     }
 
-    const modelUsed =
-      typeof result?.free_ai_usage?.model === "string"
-        ? result.free_ai_usage.model
-        : model;
-
-    return res.status(200).json({
-      reply: reply.trim(),
-      assistant: "Zine",
-      model: modelUsed,
+    primaryFailureStatus = upstream.status || 502;
+    console.error("Free.ai chat failed or returned an empty response", {
+      status: primaryFailureStatus,
+      userId: user.id,
     });
   } catch (error) {
-    console.error("Zine chat request failed", {
+    console.error("Free.ai chat request failed", {
       name: error instanceof Error ? error.name : "UnknownError",
       userId: user.id,
     });
-    return jsonError(
-      res,
-      502,
-      "تعذّر الاتصال بخدمة المحادثة. تحقق من الاتصال وحاول مجدداً.",
-    );
   }
+
+  const fallback = await requestOpenRouterFallback(messages, user.id);
+  if (fallback) {
+    return res.status(200).json({
+      reply: fallback.reply,
+      assistant: "Zine",
+      model: fallback.model,
+      provider: "fallback",
+      fallback: true,
+    });
+  }
+
+  if (primaryFailureStatus === 429) {
+    return jsonError(res, 429, "وصلت خدمة المحادثة إلى حد الاستخدام، ولم يتوفر مزوّد احتياطي حالياً.");
+  }
+  return jsonError(res, 502, "تعذّر الحصول على رد من زين حالياً. تحقق من اتصال المزوّدين وحاول مجدداً.");
 }
