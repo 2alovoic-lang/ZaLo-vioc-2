@@ -52,6 +52,18 @@ export default async function handler(req: any, res: any) {
     );
   }
 
+  // Model selection is server-side only. Keep the default on the known
+  // self-hosted model; only add IDs verified as free to this allowlist.
+  const allowedModels = (process.env.FREE_AI_ALLOWED_MODELS || "qwen7b")
+    .split(",")
+    .map((model) => model.trim())
+    .filter(Boolean);
+  const model = (process.env.FREE_AI_MODEL || "qwen7b").trim();
+  if (!allowedModels.includes(model) || model.length > 120) {
+    console.error("Configured Free.ai model is not in the server allowlist");
+    return jsonError(res, 503, "إعداد نموذج زين غير صالح. تحقق من إعدادات الخادم.");
+  }
+
   const body = req.body && typeof req.body === "object" ? req.body : {};
   if (!Array.isArray(body.messages) || body.messages.length === 0 || body.messages.length > 16) {
     return jsonError(res, 400, "صيغة المحادثة غير صحيحة.");
@@ -90,7 +102,7 @@ export default async function handler(req: any, res: any) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "qwen7b",
+        model,
         messages: [
           {
             role: "system",
@@ -124,7 +136,16 @@ export default async function handler(req: any, res: any) {
       return jsonError(res, 502, "وصل رد غير مكتمل من خدمة المحادثة.");
     }
 
-    return res.status(200).json({ reply: reply.trim(), assistant: "Zine" });
+    const modelUsed =
+      typeof result?.free_ai_usage?.model === "string"
+        ? result.free_ai_usage.model
+        : model;
+
+    return res.status(200).json({
+      reply: reply.trim(),
+      assistant: "Zine",
+      model: modelUsed,
+    });
   } catch (error) {
     console.error("Zine chat request failed", {
       name: error instanceof Error ? error.name : "UnknownError",
