@@ -314,12 +314,24 @@ export default function App() {
     };
   }, []);
 
-  const clearHistory = () => {
-    if (!window.confirm("هل تريد حذف سجل المحادثة المحفوظ على هذا الجهاز؟")) return;
+  const clearHistory = async () => {
+    if (!window.confirm("هل تريد حذف سجل محادثات زين من هذا الجهاز ومن الذاكرة السحابية؟")) return;
+    if (cloudMemory) {
+      try {
+        const response = await fetch("/api/zine/history", {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${session.access_token}` },
+        });
+        if (!response.ok) throw new Error("cloud delete failed");
+      } catch {
+        setNotice("تعذّر حذف النسخة السحابية؛ لم نمسح النسخة المحلية حتى لا تفقد محادثاتك.");
+        return;
+      }
+    }
     window.speechSynthesis?.cancel();
     localStorage.removeItem(`zine-local-messages:${session.user.id}`);
     setMessages([welcomeMessage]);
-    setNotice("تم مسح سجل المحادثة من هذا الجهاز. يمكنك إدارة النسخة السحابية بعد تفعيل الذاكرة.");
+    setNotice(cloudMemory ? "تم حذف سجل المحادثة المحلي والسحابي." : "تم حذف سجل المحادثة المحلي.");
   };
 
   return (
@@ -367,7 +379,7 @@ export default function App() {
       <section className="conversation">
         <div className="section-heading">
           <div><span className="section-kicker">مساحتك</span><h2>المحادثة</h2></div>
-          <button className="subtle-button" onClick={clearHistory}><Trash2 size={14} /> مسح السجل</button>
+          <button className="subtle-button" onClick={clearHistory}><Trash2 size={14} /> حذف السجل</button>
         </div>
         <div className="messages">
           {messages.map((message) => (
