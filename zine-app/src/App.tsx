@@ -387,8 +387,8 @@ export default function App() {
               {message.role === "zine" && <div className="mini-mark">Z</div>}
               <div className="bubble">
                 <span>{message.role === "zine" ? "زين" : "أنت"}</span>
-                <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{message.text.split(/(https?:\\/\\/[^\\s]+)/g).map((part, index) => {
-                  if (/^https?:\\/\\//i.test(part)) {
+                <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{message.text.split(/(https?:\/\/[^\s]+)/g).map((part, index) => {
+                  if (/^https?:\/\//i.test(part)) {
                     try {
                       const parsed = new URL(part);
                       if (parsed.protocol === "https:" || parsed.protocol === "http:") {
