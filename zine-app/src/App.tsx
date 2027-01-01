@@ -387,7 +387,17 @@ export default function App() {
               {message.role === "zine" && <div className="mini-mark">Z</div>}
               <div className="bubble">
                 <span>{message.role === "zine" ? "زين" : "أنت"}</span>
-                <p>{message.text}</p>
+                <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{message.text.split(/(https?:\\/\\/[^\\s]+)/g).map((part, index) => {
+                  if (/^https?:\\/\\//i.test(part)) {
+                    try {
+                      const parsed = new URL(part);
+                      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+                        return <a key={index} href={parsed.toString()} target="_blank" rel="noopener noreferrer" className="source-link">{part}</a>;
+                      }
+                    } catch { /* Render invalid URLs as plain text. */ }
+                  }
+                  return <span key={index}>{part}</span>;
+                })}</p>
                 {message.role === "zine" && <button className="speak-button" onClick={() => speak(message.text)} aria-label="استمع إلى الرد"><Volume2 size={14} /> استمع</button>}
               </div>
             </article>
