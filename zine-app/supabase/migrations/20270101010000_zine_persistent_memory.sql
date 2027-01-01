@@ -32,3 +32,13 @@ create policy "Users can add their own Zine messages"
 
 grant select, insert on public.zine_messages to authenticated;
 revoke all on public.zine_messages from anon;
+
+drop policy if exists "Users can delete their own Zine messages" on public.zine_messages;
+create policy "Users can delete their own Zine messages"
+  on public.zine_messages
+  for delete
+  to authenticated
+  using ((select auth.uid()) = user_id);
+
+revoke all on public.zine_messages from anon, authenticated;
+grant select, insert, delete on public.zine_messages to authenticated;
