@@ -32,11 +32,12 @@ export default async function handler(req: any, res: any) {
         .from("zine_messages")
         .select("client_message_id, role, content, created_at")
         .eq("user_id", user.id)
-        .order("created_at", { ascending: true })
+        .order("created_at", { ascending: false })
+        .order("client_message_id", { ascending: false })
         .limit(100);
       if (error) throw error;
       return res.status(200).json({
-        messages: (data || []).map((row) => ({
+        messages: (data || []).reverse().map((row) => ({
           id: Number(row.client_message_id),
           role: row.role === "assistant" ? "zine" : "user",
           text: row.content,
