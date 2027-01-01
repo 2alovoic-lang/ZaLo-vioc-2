@@ -23,7 +23,7 @@ export default function App() {
   const { session, signOut } = useZineAuth();
   const [messages, setMessages] = useState<Message[]>(() => {
     try {
-      const saved = localStorage.getItem("zine-local-messages");
+      const saved = localStorage.getItem(`zine-local-messages:${session.user.id}`);
       return saved ? (JSON.parse(saved) as Message[]) : [welcomeMessage];
     } catch {
       return [welcomeMessage];
@@ -113,7 +113,7 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem("zine-local-messages", JSON.stringify(messages));
+      localStorage.setItem(`zine-local-messages:${session.user.id}`, JSON.stringify(messages));
     } catch {
       setNotice("تعذّر حفظ سجل المحادثة محلياً على هذا الجهاز.");
     }
@@ -317,7 +317,7 @@ export default function App() {
   const clearHistory = () => {
     if (!window.confirm("هل تريد حذف سجل المحادثة المحفوظ على هذا الجهاز؟")) return;
     window.speechSynthesis?.cancel();
-    localStorage.removeItem("zine-local-messages");
+    localStorage.removeItem(`zine-local-messages:${session.user.id}`);
     setMessages([welcomeMessage]);
     setNotice("تم مسح سجل المحادثة من هذا الجهاز. يمكنك إدارة النسخة السحابية بعد تفعيل الذاكرة.");
   };
