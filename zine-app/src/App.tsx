@@ -71,13 +71,11 @@ export default function App() {
             lastSpokenId.current = restored[restored.length - 1].id;
             setMessages(restored);
           }
-        } else if (messages.length > 1) {
-          const seedResponse = await fetch("/api/zine/history", {
-            method: "POST",
-            headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
-            body: JSON.stringify({ messages: messages.filter((item) => item.id !== welcomeMessage.id).slice(-100) }),
-          });
-          if (!seedResponse.ok) throw new Error("cloud memory seed failed");
+        } else {
+          // Never import an old device-only transcript into a fresh cloud account.
+          // This prevents stale/demo conversations from being mixed with Zine's server history.
+          lastSpokenId.current = welcomeMessage.id;
+          setMessages([welcomeMessage]);
         }
         setCloudMemory(true);
         setMemoryReady(true);
