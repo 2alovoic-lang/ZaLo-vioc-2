@@ -208,7 +208,7 @@ export default function App() {
           const response = await fetch("/api/zine/transcribe", {
             method: "POST",
             headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
-            body: JSON.stringify({ audioBase64, mimeType: blob.type || "audio/webm", language: voiceLanguage.startsWith("ar") ? "ar" : voiceLanguage.startsWith("fr") ? "fr" : voiceLanguage.startsWith("en") ? "en" : "auto" }),
+            body: JSON.stringify({ audioBase64, mimeType: blob.type || "audio/webm", language: voiceLanguage === "ar-DZ" ? "auto" : voiceLanguage.startsWith("ar") ? "ar" : voiceLanguage.startsWith("fr") ? "fr" : voiceLanguage.startsWith("en") ? "en" : "auto" }),
           });
           const payload = await response.json().catch(() => ({}));
           if (!response.ok || typeof payload.transcript !== "string") throw new Error(payload.error || "تعذّر فهم التسجيل.");
