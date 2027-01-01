@@ -26,8 +26,8 @@ export default async function handler(req: any, res: any) {
   const text = typeof req.body?.text === "string" ? req.body.text.trim() : "";
   if (!text || text.length > 1800) return fail(res, 400, "النص فارغ أو يتجاوز 1800 حرف.");
 
-  const voice = (process.env.FREE_AI_TTS_VOICE || "piper-ar-kareem").trim();
-  const model = (process.env.FREE_AI_TTS_MODEL || "piper").trim();
+  const voice = (process.env.FREE_AI_TTS_VOICE || "chatterbox-multi-ar").trim();
+  const model = (process.env.FREE_AI_TTS_MODEL || "chatterbox-multi").trim();
   try {
     const upstream = await fetch("https://api.free.ai/v1/tts/", {
       method: "POST",
@@ -40,7 +40,7 @@ export default async function handler(req: any, res: any) {
       console.error("Free.ai TTS failed", { status: upstream.status, userId: user.id });
       return fail(res, upstream.status === 429 ? 429 : 502, upstream.status === 429 ? "انتهت حصة النطق المجانية مؤقتاً. حاول لاحقاً." : "تعذّر توليد الصوت حالياً.");
     }
-    const audioUrl = result?.audio_url || result?.url;
+    const audioUrl = result?.audio_url || result?.output_url || result?.url;
     if (typeof audioUrl !== "string" || !audioUrl.startsWith("https://")) return fail(res, 502, "لم تُرجع خدمة الصوت رابطاً صالحاً.");
     return res.status(200).json({ audioUrl, model: result?.model || model, voice: result?.voice || voice });
   } catch (err) {
