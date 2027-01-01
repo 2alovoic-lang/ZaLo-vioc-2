@@ -31,6 +31,7 @@ export default function App() {
     }
   });
   const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
   const [listening, setListening] = useState(false);
   const [notice, setNotice] = useState("الاتصال بزين لم يُفعّل بعد");
   const [activeTab, setActiveTab] = useState<"zine" | "history" | "team" | "settings" | "tasks" | "support" | "files" | "favorites">("zine");
@@ -109,12 +110,52 @@ export default function App() {
     setNotice("تم إيقاف الاستماع.");
   };
 
-  const send = () => {
+  const send = async () => {
     const text = draft.trim();
-    if (!text) return;
-    setMessages((items) => [...items, { id: Date.now(), role: "user", text }]);
+    if (!text || sending) return;
+
+    const userMessage: Message = { id: Date.now(), role: "user", text };
+    const previousMessages = messages
+      .filter((message) => message.id !== welcomeMessage.id)
+      .slice(-10);
+    const requestMessages = [...previousMessages, userMessage].map((message) => ({
+      role: message.role === "zine" ? "assistant" : "user",
+      content: message.text,
+    }));
+
+    setMessages((items) => [...items, userMessage]);
     setDraft("");
-    setNotice("رسالتك محفوظة محلياً فقط؛ لم تُرسل إلى زين بعد.");
+    setSending(true);
+    setNotice("أرسلنا رسالتك إلى زين…");
+
+    try {
+      const response = await fetch("/api/zine/chat", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ messages: requestMessages }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(typeof payload.error === "string" ? payload.error : "تعذّر إرسال الرسالة إلى زين.");
+      }
+      if (typeof payload.reply !== "string" || !payload.reply.trim()) {
+        throw new Error("وصل رد غير صالح من زين. حاول مرة أخرى.");
+      }
+
+      setMessages((items) => [...items, {
+        id: Date.now() + 1,
+        role: "zine",
+        text: payload.reply.trim(),
+      }]);
+      setNotice("وصل رد زين بنجاح.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "تعذّر الاتصال بزين حالياً.");
+    } finally {
+      setSending(false);
+    }
   };
 
   const exportHistory = () => {
@@ -215,8 +256,8 @@ export default function App() {
           <button className={`mic-small ${listening ? "active" : ""}`} onClick={listening ? stopVoice : startVoice} aria-label="الميكروفون">
             {listening ? <MicOff size={19} /> : <Mic size={19} />}
           </button>
-          <input value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => event.key === "Enter" && send()} placeholder="اكتب رسالتك إلى زين…" aria-label="رسالتك" />
-          <button className="send-button" onClick={send} disabled={!draft.trim()} aria-label="إرسال"><ArrowUp size={19} /></button>
+          <input value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => event.key === "Enter" && !sending && void send()} placeholder={sending ? "زين يجهّز الرد…" : "اكتب رسالتك إلى زين…"} aria-label="رسالتك" />
+          <button className="send-button" onClick={() => void send()} disabled={!draft.trim() || sending} aria-label="إرسال"><ArrowUp size={19} /></button>
         </div>
         <div className="notice"><ShieldCheck size={14} /><span>{notice}</span></div>
       </section>
