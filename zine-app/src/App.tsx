@@ -67,13 +67,17 @@ export default function App() {
           const restored = payload.messages
             .filter((item: any) => Number.isFinite(Number(item.id)) && (item.role === "user" || item.role === "zine") && typeof item.text === "string")
             .map((item: any) => ({ id: Number(item.id), role: item.role, text: item.text })) as Message[];
-          if (restored.length) setMessages(restored);
+          if (restored.length) {
+            lastSpokenId.current = restored[restored.length - 1].id;
+            setMessages(restored);
+          }
         } else if (messages.length > 1) {
-          await fetch("/api/zine/history", {
+          const seedResponse = await fetch("/api/zine/history", {
             method: "POST",
             headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
-            body: JSON.stringify({ messages: messages.filter((item) => item.id !== welcomeMessage.id) }),
+            body: JSON.stringify({ messages: messages.filter((item) => item.id !== welcomeMessage.id).slice(-100) }),
           });
+          if (!seedResponse.ok) throw new Error("cloud memory seed failed");
         }
         setCloudMemory(true);
         setMemoryReady(true);
@@ -96,7 +100,7 @@ export default function App() {
         const response = await fetch("/api/zine/history", {
           method: "POST",
           headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ messages: messages.filter((item) => item.id !== welcomeMessage.id) }),
+          body: JSON.stringify({ messages: messages.filter((item) => item.id !== welcomeMessage.id).slice(-100) }),
         });
         if (!response.ok) throw new Error("memory sync failed");
       } catch {
