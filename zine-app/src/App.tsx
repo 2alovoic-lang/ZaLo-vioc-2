@@ -46,10 +46,66 @@ export default function App() {
   const [transcribing, setTranscribing] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const lastSpokenId = useRef<number | null>(messages[messages.length - 1]?.id ?? null);
+  const [memoryReady, setMemoryReady] = useState(false);
+  const [cloudMemory, setCloudMemory] = useState(false);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  useEffect(() => {
+    let active = true;
+    const loadMemory = async () => {
+      try {
+        const response = await fetch("/api/zine/history", {
+          headers: { Authorization: `Bearer ${session.access_token}` },
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.error || "تعذّر تحميل ذاكرة زين السحابية.");
+        if (!active) return;
+        if (Array.isArray(payload.messages) && payload.messages.length) {
+          const restored = payload.messages
+            .filter((item: any) => Number.isFinite(Number(item.id)) && (item.role === "user" || item.role === "zine") && typeof item.text === "string")
+            .map((item: any) => ({ id: Number(item.id), role: item.role, text: item.text })) as Message[];
+          if (restored.length) setMessages(restored);
+        } else if (messages.length > 1) {
+          await fetch("/api/zine/history", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ messages: messages.filter((item) => item.id !== welcomeMessage.id) }),
+          });
+        }
+        setCloudMemory(true);
+        setMemoryReady(true);
+      } catch {
+        if (!active) return;
+        setCloudMemory(false);
+        setMemoryReady(false);
+        setNotice("الذاكرة السحابية غير مفعّلة بعد؛ محادثاتك ما زالت محفوظة محلياً على هذا الجهاز.");
+      }
+    };
+    void loadMemory();
+    return () => { active = false; };
+  // Load once per signed-in session. The initial local snapshot is used only to seed an empty cloud history.
+  }, [session.access_token]);
+
+  useEffect(() => {
+    if (!memoryReady || !cloudMemory) return;
+    const syncMemory = async () => {
+      try {
+        const response = await fetch("/api/zine/history", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ messages: messages.filter((item) => item.id !== welcomeMessage.id) }),
+        });
+        if (!response.ok) throw new Error("memory sync failed");
+      } catch {
+        setCloudMemory(false);
+        setNotice("تعذّر تحديث ذاكرة زين السحابية؛ احتفظنا بنسخة محلية من المحادثة.");
+      }
+    };
+    void syncMemory();
+  }, [messages, memoryReady, cloudMemory, session.access_token]);
 
   useEffect(() => {
     try {
@@ -259,7 +315,7 @@ export default function App() {
     window.speechSynthesis?.cancel();
     localStorage.removeItem("zine-local-messages");
     setMessages([welcomeMessage]);
-    setNotice("تم مسح السجل المحلي.");
+    setNotice("تم مسح سجل المحادثة من هذا الجهاز. يمكنك إدارة النسخة السحابية بعد تفعيل الذاكرة.");
   };
 
   return (
@@ -288,7 +344,7 @@ export default function App() {
         <button className={activeTab === "favorites" ? "active" : ""} onClick={() => {setActiveTab("favorites");setSidebarOpen(false)}}><Star/> المفضلة</button>
         <button className={activeTab === "settings" ? "active" : ""} onClick={() => {setActiveTab("settings");setSidebarOpen(false)}}><Settings2/> الإعدادات</button>
         <button className={activeTab === "support" ? "active" : ""} onClick={() => {setActiveTab("support");setSidebarOpen(false)}}><LifeBuoy/> المساعدة والدعم</button>
-        <div className="sidebar-foot">● ربط المساعد قيد الإعداد</div>
+        <div className="sidebar-foot">● {cloudMemory ? "الذاكرة السحابية متصلة" : "الذاكرة المحلية"}</div>
       </aside>
 
       <section className="welcome">
@@ -368,14 +424,14 @@ export default function App() {
           <select value={voiceLanguage} onChange={(event) => { setVoiceLanguage(event.target.value); localStorage.setItem("zine-voice-language", event.target.value); }}><option value="ar-DZ">العربية الجزائرية</option><option value="ar-SA">العربية</option><option value="fr-FR">Français</option><option value="en-US">English</option></select>
         </label>
         <div className="setting-row"><span><b>النطق التلقائي لردود زين</b><small>عند وصول رد جديد من زين، بعد تفعيل الربط</small></span><button className={"toggle " + (autoSpeak ? "on" : "")} onClick={() => { const next = !autoSpeak; setAutoSpeak(next); localStorage.setItem("zine-auto-speak", String(next)); }} aria-label="تبديل تفضيلات الصوت"><span/></button></div>
-        <div className="privacy-note"><ShieldCheck size={17}/><span>تم تسجيل الدخول بحساب {session.user.email}. سجل المحادثة ما زال محلياً إلى حين إكمال الربط السحابي.</span></div>
+        <div className="privacy-note"><ShieldCheck size={17}/><span>تم تسجيل الدخول بحساب {session.user.email}. {cloudMemory ? "ذاكرة زين السحابية متصلة." : "سجل المحادثة محلي حتى تفعيل جدول الذاكرة في Supabase."}</span></div>
         <button className="auth-signout" onClick={() => void signOut()}>تسجيل الخروج من حساب زين</button>
         <button className="clear-button" onClick={clearHistory}><Trash2 size={16}/> حذف سجل المحادثة من هذا الجهاز</button>
       </section>}
 
       {activeTab === "history" && <section className="extra-panel">
-        <div className="section-heading"><div><span className="section-kicker">على هذا الجهاز</span><h2>سجل المحادثة</h2></div><History size={19}/></div>
-        <p className="panel-intro">المحادثات المعروضة محلية على هذا المتصفح، وليست محفوظة في حساب سحابي.</p>
+        <div className="section-heading"><div><span className="section-kicker">{cloudMemory ? "ذاكرة زين السحابية" : "على هذا الجهاز"}</span><h2>سجل المحادثة</h2></div><History size={19}/></div>
+        <p className="panel-intro">{cloudMemory ? "تُحمّل المحادثات من حسابك في Supabase وتُزامن بعد كل رسالة." : "المحادثات محفوظة محلياً حالياً؛ سيبدأ التخزين السحابي بعد تطبيق ترحيل الذاكرة."}</p>
         <div className="history-count">{messages.length} رسالة محفوظة</div>
         <button className="export-button" onClick={exportHistory}><Download size={16}/> تنزيل نسخة من المحادثة بصيغة JSON</button>
         <button className="clear-button" onClick={() => setActiveTab("zine")}>العودة إلى المحادثة <ArrowUp size={15}/></button>
