@@ -35,8 +35,6 @@ async function requestOpenRouterFallback(messages: ChatMessage[], userId: string
       body: JSON.stringify({
         model,
         messages: [{ role: "system", content: ZINE_SYSTEM_PROMPT }, ...messages],
-        temperature: 0.7,
-        max_tokens: 700,
       }),
       signal: AbortSignal.timeout(30000),
     });
