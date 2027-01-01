@@ -26,13 +26,16 @@ export default async function handler(req: any, res: any) {
   const text = typeof req.body?.text === "string" ? req.body.text.trim() : "";
   if (!text || text.length > 1800) return fail(res, 400, "النص فارغ أو يتجاوز 1800 حرف.");
 
-  const voice = (process.env.FREE_AI_TTS_VOICE || "chatterbox-multi-ar").trim();
+  const configuredVoice = process.env.FREE_AI_TTS_VOICE?.trim();
   const model = (process.env.FREE_AI_TTS_MODEL || "chatterbox-multi").trim();
   try {
+    const ttsRequest: Record<string, string> = { text, model, format: "mp3" };
+    // Chatterbox Multilingual uses its built-in default voice unless a supported voice is explicitly configured.
+    if (configuredVoice) ttsRequest.voice = configuredVoice;
     const upstream = await fetch("https://api.free.ai/v1/tts/", {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ text, model, voice, format: "mp3" }),
+      body: JSON.stringify(ttsRequest),
       signal: AbortSignal.timeout(45_000),
     });
     const result = await upstream.json().catch(() => null);
@@ -42,7 +45,7 @@ export default async function handler(req: any, res: any) {
     }
     const audioUrl = result?.audio_url || result?.output_url || result?.url;
     if (typeof audioUrl !== "string" || !audioUrl.startsWith("https://")) return fail(res, 502, "لم تُرجع خدمة الصوت رابطاً صالحاً.");
-    return res.status(200).json({ audioUrl, model: result?.model || model, voice: result?.voice || voice });
+    return res.status(200).json({ audioUrl, model: result?.model || model, voice: result?.voice || configuredVoice || "default" });
   } catch (err) {
     console.error("Zine TTS request failed", { name: err instanceof Error ? err.name : "UnknownError", userId: user.id });
     return fail(res, 502, "تعذّر الاتصال بخدمة النطق الصوتي. حاول مجدداً.");
