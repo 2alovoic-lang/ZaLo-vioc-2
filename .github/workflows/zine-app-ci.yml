@@ -2,7 +2,9 @@ name: Zine app quality check
 
 on:
   push:
-    branches: [feature/zine-companion-app]
+    branches:
+      - feature/zine-companion-app
+      - feature/complete-the-existing-zine-companion-app
     paths:
       - "zine-app/**"
       - ".github/workflows/zine-app-ci.yml"
