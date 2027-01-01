@@ -35,7 +35,7 @@ export default async function handler(req: any, res: any) {
     const bytes = Buffer.from(audioBase64, "base64");
     if (!bytes.length || bytes.length > 3 * 1024 * 1024) return fail(res, 413, "حجم التسجيل أكبر من المسموح.");
     const form = new FormData();
-    form.append("audio", new Blob([bytes], { type: mimeType }), "zine-voice.webm");
+    form.append("audio", new Blob([bytes.buffer as ArrayBuffer], { type: mimeType }), "zine-voice.webm");
     form.append("model", process.env.FREE_AI_STT_MODEL || "whisper");
     form.append("language", "auto");
 
