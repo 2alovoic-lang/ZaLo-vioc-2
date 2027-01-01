@@ -37,7 +37,8 @@ export default async function handler(req: any, res: any) {
     const form = new FormData();
     form.append("audio", new Blob([bytes.buffer as ArrayBuffer], { type: mimeType }), "zine-voice.webm");
     form.append("model", process.env.FREE_AI_STT_MODEL || "whisper");
-    form.append("language", "auto");
+    const language = ["ar", "fr", "en"].includes(req.body?.language) ? req.body.language : "auto";
+    form.append("language", language);
 
     const upstream = await fetch("https://api.free.ai/v1/stt/", {
       method: "POST",
