@@ -10,8 +10,8 @@ function fail(res: any, status: number, error: string) {
 export default async function handler(req: any, res: any) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("Vary", "Authorization");
-  if (req.method !== "GET" && req.method !== "POST") {
-    res.setHeader("Allow", "GET, POST");
+  if (req.method !== "GET" && req.method !== "POST" && req.method !== "DELETE") {
+    res.setHeader("Allow", "GET, POST, DELETE");
     return fail(res, 405, "Method not allowed");
   }
 
@@ -27,6 +27,11 @@ export default async function handler(req: any, res: any) {
   if (authError || !user) return fail(res, 401, "انتهت جلسة الدخول. سجّل الدخول مجدداً.");
 
   try {
+    if (req.method === "DELETE") {
+      const { error } = await supabase.from("zine_messages").delete().eq("user_id", user.id);
+      if (error) throw error;
+      return res.status(200).json({ deleted: true });
+    }
     if (req.method === "GET") {
       const { data, error } = await supabase
         .from("zine_messages")
