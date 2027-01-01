@@ -41,6 +41,10 @@ export default function App() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [autoSpeak, setAutoSpeak] = useState(() => localStorage.getItem("zine-auto-speak") === "true");
   const recognition = useRef<SpeechRecognitionLike | null>(null);
+  const recorder = useRef<MediaRecorder | null>(null);
+  const voiceStream = useRef<MediaStream | null>(null);
+  const [recording, setRecording] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const lastSpokenId = useRef<number | null>(messages[messages.length - 1]?.id ?? null);
 
@@ -56,16 +60,29 @@ export default function App() {
     }
   }, [messages]);
 
-  const speak = (text: string) => {
-    if (!("speechSynthesis" in window)) {
-      setNotice("القراءة الصوتية غير مدعومة في هذا المتصفح.");
-      return;
+  const speak = async (text: string) => {
+    try {
+      const response = await fetch("/api/zine/speak", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || typeof payload.audioUrl !== "string") throw new Error(payload.error || "TTS unavailable");
+      const audio = new Audio(payload.audioUrl);
+      await audio.play();
+    } catch {
+      if (!("speechSynthesis" in window)) {
+        setNotice("تعذّر تشغيل الصوت. يمكنك قراءة رد زين أو المحاولة لاحقاً.");
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = voiceLanguage;
+      utterance.rate = 0.96;
+      window.speechSynthesis.speak(utterance);
+      setNotice("يستخدم زين الصوت المتاح على جهازك كبديل مؤقت.");
     }
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = voiceLanguage;
-    utterance.rate = 0.96;
-    window.speechSynthesis.speak(utterance);
   };
 
   useEffect(() => {
@@ -76,38 +93,80 @@ export default function App() {
     speak(latest.text);
   }, [messages, autoSpeak, voiceLanguage]);
 
-  const startVoice = () => {
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      setNotice("التعرّف الصوتي غير مدعوم في هذا المتصفح. يمكنك الكتابة الآن.");
+  const startVoice = async () => {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        setNotice("التسجيل الصوتي غير مدعوم في هذا المتصفح. يمكنك الكتابة الآن.");
+        return;
+      }
+      const instance: SpeechRecognitionLike = new SpeechRecognition();
+      instance.lang = voiceLanguage;
+      instance.interimResults = false;
+      instance.onresult = (event) => {
+        const transcript = event.results?.[0]?.[0]?.transcript;
+        if (transcript) setDraft((current) => current ? current + " " + transcript : transcript);
+      };
+      instance.onerror = () => { setListening(false); setNotice("تعذّر التقاط الصوت. تحقق من إذن الميكروفون."); };
+      instance.onend = () => setListening(false);
+      recognition.current = instance;
+      try { instance.start(); setListening(true); setNotice("أستمع إليك…"); } catch { setNotice("تعذّر تشغيل الميكروفون."); }
       return;
     }
-    const instance: SpeechRecognitionLike = new SpeechRecognition();
-    instance.lang = voiceLanguage;
-    instance.interimResults = false;
-    instance.onresult = (event) => {
-      const transcript = event.results?.[0]?.[0]?.transcript;
-      if (transcript) setDraft((current) => current ? current + " " + transcript : transcript);
-    };
-    instance.onerror = () => {
-      setListening(false);
-      setNotice("تعذّر التقاط الصوت. تحقق من إذن الميكروفون.");
-    };
-    instance.onend = () => setListening(false);
-    recognition.current = instance;
     try {
-      instance.start();
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      voiceStream.current = stream;
+      const chunks: BlobPart[] = [];
+      const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "audio/webm";
+      const mediaRecorder = new MediaRecorder(stream, { mimeType });
+      mediaRecorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
+      mediaRecorder.onstop = async () => {
+        stream.getTracks().forEach((track) => track.stop());
+        voiceStream.current = null;
+        recorder.current = null;
+        setRecording(false);
+        setListening(false);
+        const blob = new Blob(chunks, { type: mediaRecorder.mimeType || "audio/webm" });
+        if (!blob.size) { setNotice("لم يُلتقط صوت. حاول مرة أخرى."); return; }
+        if (blob.size > 3 * 1024 * 1024) { setNotice("التسجيل طويل جداً؛ جرّب مقطعاً أقصر."); return; }
+        setTranscribing(true);
+        setNotice("زين يفهم كلامك عبر خدمة تحويل الصوت إلى نص…");
+        try {
+          const bytes = new Uint8Array(await blob.arrayBuffer());
+          let binary = "";
+          bytes.forEach((byte) => { binary += String.fromCharCode(byte); });
+          const audioBase64 = btoa(binary);
+          const response = await fetch("/api/zine/transcribe", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ audioBase64, mimeType: blob.type || "audio/webm" }),
+          });
+          const payload = await response.json().catch(() => ({}));
+          if (!response.ok || typeof payload.transcript !== "string") throw new Error(payload.error || "تعذّر فهم التسجيل.");
+          setDraft((current) => current ? current + " " + payload.transcript : payload.transcript);
+          setNotice("تم تحويل كلامك إلى نص. راجعه ثم أرسله إلى زين.");
+        } catch (error) {
+          setNotice(error instanceof Error ? error.message : "تعذّر تحويل الصوت إلى نص.");
+        } finally { setTranscribing(false); }
+      };
+      recorder.current = mediaRecorder;
+      mediaRecorder.start();
+      setRecording(true);
       setListening(true);
-      setNotice("أستمع إليك…");
+      setNotice("زين يستمع إليك الآن. اضغط الميكروفون مرة أخرى لإنهاء التسجيل.");
     } catch {
-      setNotice("تعذّر تشغيل الميكروفون.");
+      voiceStream.current?.getTracks().forEach((track) => track.stop());
+      voiceStream.current = null;
+      setListening(false);
+      setNotice("تعذّر فتح الميكروفون. تحقق من إذن المتصفح.");
     }
   };
 
   const stopVoice = () => {
-    recognition.current?.stop();
+    if (recorder.current && recorder.current.state !== "inactive") recorder.current.stop();
+    else recognition.current?.stop();
     setListening(false);
-    setNotice("تم إيقاف الاستماع.");
+    if (!recording) setNotice("تم إيقاف الاستماع.");
   };
 
   const send = async () => {
@@ -179,6 +238,8 @@ export default function App() {
   useEffect(() => {
     return () => {
       recognition.current?.stop();
+      if (recorder.current && recorder.current.state !== "inactive") recorder.current.stop();
+      voiceStream.current?.getTracks().forEach((track) => track.stop());
       window.speechSynthesis?.cancel();
     };
   }, []);
@@ -227,10 +288,10 @@ export default function App() {
         <div className="orb-wrap">
           <div className="orb-halo halo-one" /><div className="orb-halo halo-two" />
           <button className={`voice-orb ${listening ? "is-listening" : ""}`} onClick={listening ? stopVoice : startVoice} aria-label={listening ? "إيقاف الاستماع" : "ابدأ التحدث"}>
-            {listening ? <Activity size={37} /> : <Mic size={37} />}
+            {recording ? <Activity size={37} /> : <Mic size={37} /> }
           </button>
         </div>
-        <div className="voice-caption">{listening ? "أستمع إليك الآن" : "اضغط على الميكروفون للتحدث"}</div>
+        <div className="voice-caption">{transcribing ? "أحوّل صوتك إلى نص…" : recording ? "أستمع إليك الآن" : "اضغط على الميكروفون للتحدث"}</div>
         <LiveVoiceControl accessToken={session.access_token} />
       </section>
 
@@ -256,8 +317,8 @@ export default function App() {
           <button className={`mic-small ${listening ? "active" : ""}`} onClick={listening ? stopVoice : startVoice} aria-label="الميكروفون">
             {listening ? <MicOff size={19} /> : <Mic size={19} />}
           </button>
-          <input value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => event.key === "Enter" && !sending && void send()} placeholder={sending ? "زين يجهّز الرد…" : "اكتب رسالتك إلى زين…"} aria-label="رسالتك" />
-          <button className="send-button" onClick={() => void send()} disabled={!draft.trim() || sending} aria-label="إرسال"><ArrowUp size={19} /></button>
+          <input value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => event.key === "Enter" && !sending && void send()} placeholder={transcribing ? "زين يحوّل صوتك إلى نص…" : sending ? "زين يجهّز الرد…" : "اكتب رسالتك إلى زين…"} aria-label="رسالتك" />
+          <button className="send-button" onClick={() => void send()} disabled={!draft.trim() || sending || transcribing} aria-label="إرسال"><ArrowUp size={19} /></button>
         </div>
         <div className="notice"><ShieldCheck size={14} /><span>{notice}</span></div>
       </section>
