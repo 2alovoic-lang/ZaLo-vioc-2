@@ -61,6 +61,56 @@ function jsonError(res: any, status: number, error: string) {
   return res.status(status).json({ error });
 }
 
+// "سجل طلب ..." / "أضف مهمة للقمان ..." is handled here, without a model, so the
+// confirmation only appears when the row was really saved. ZaLoVoice displays it.
+const AGENTS: Record<string, string> = {
+  "زين": "zein", "لقمان": "loqman", "أبرار": "abrar", "أسيل": "aseel",
+  "حنان": "hanan", "عبدالرحمان": "abderrahman",
+};
+
+export function parseTaskCommand(text: string): { title: string; agent: string | null } | null {
+  const clean = text.replace(/[\u064B-\u0652]/g, "").trim();
+  const match = clean.match(/^(?:يا\s*)?(?:زين[\s،,:]+)?(?:سجل|أضف|اضف|أنشئ|انشئ|زيد)\s+(?:لي\s+)?(?:طلبا?|مهمة)(?:\s+جديدا?ة?)?(?=$|[\s:،,-])[\s:،,-]*([\s\S]*)$/);
+  if (!match) return null;
+  let title = match[1].trim();
+  let agent: string | null = null;
+  const addressed = title.match(/^ل(?:ل)?(زين|قمان|أبرار|أسيل|حنان|عبدالرحمان)(?=$|[\s:،,-])[\s:،,-]*/);
+  if (addressed) {
+    const name = addressed[1] === "قمان" ? "لقمان" : addressed[1];
+    agent = AGENTS[name];
+    title = title.slice(addressed[0].length).trim();
+  }
+  return { title: title.replace(/[.؟!]+$/, "").slice(0, 200), agent };
+}
+
+async function createTask(accessToken: string, userId: string, command: { title: string; agent: string | null }): Promise<string> {
+  if (!command.title) return "ما هو الطلب؟ قل مثلاً: سجل طلب مراجعة صفحة المطاعم.";
+  // The user's own token is used, so database row-level security applies.
+  const db = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${accessToken}` } },
+  });
+  const { data: memberships, error: memberError } = await db
+    .from("company_members").select("company_id, role").eq("user_id", userId);
+  if (memberError) throw memberError;
+  const membership = memberships?.find((m) => m.role === "owner" || m.role === "admin");
+  if (!membership) return "لم أسجل الطلب: هذا الحساب ليس مالك الشركة أو مديرها.";
+
+  let assignee: string | null = null;
+  if (command.agent) {
+    const { data, error } = await db.from("company_employees").select("id")
+      .eq("company_id", membership.company_id).eq("agent_key", command.agent).maybeSingle();
+    if (error) throw error;
+    assignee = data?.id ?? null;
+  }
+  const { error } = await db.from("company_tasks").insert({
+    company_id: membership.company_id, title: command.title,
+    assigned_employee_id: assignee, created_by: userId, priority: "normal",
+  });
+  if (error) throw error;
+  return `سجلت الطلب: «${command.title}». تجده في زالو فويس، في مقر الشركة، تبويب المهام.`;
+}
+
 export default async function handler(req: any, res: any) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("Vary", "Authorization");
@@ -89,6 +139,20 @@ export default async function handler(req: any, res: any) {
 
   if (authError || !user) {
     return jsonError(res, 401, "انتهت جلسة الدخول. سجّل الدخول مجدداً.");
+  }
+
+  const lastMessage = Array.isArray(req.body?.messages) ? req.body.messages.at(-1) : null;
+  const command = lastMessage?.role === "user" && typeof lastMessage.content === "string"
+    ? parseTaskCommand(lastMessage.content)
+    : null;
+  if (command) {
+    try {
+      const reply = await createTask(accessToken, user.id, command);
+      return res.status(200).json({ reply, assistant: "Zine", model: "zine-tasks" });
+    } catch (error) {
+      console.error("Zine task creation failed", { userId: user.id, code: (error as any)?.code || "UNKNOWN" });
+      return jsonError(res, 502, "لم أستطع تسجيل الطلب. حاول مرة أخرى.");
+    }
   }
 
   const apiKey = process.env.FREE_AI_API_KEY;
