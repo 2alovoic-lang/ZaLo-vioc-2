@@ -9,6 +9,8 @@ type SpeechRecognitionLike = {
   onresult: ((event: any) => void) | null;
   onerror: (() => void) | null;
   onend: (() => void) | null;
+  onspeechend?: (() => void) | null;
+  continuous?: boolean;
   start: () => void;
   stop: () => void;
 };
@@ -32,6 +34,10 @@ export default function App() {
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [listening, setListening] = useState(false);
+  const [voiceMode, setVoiceMode] = useState(false);
+  const voiceModeRef = useRef(false);
+  const startVoiceRef = useRef<(() => void) | null>(null);
+  const sendRef = useRef<((spokenText?: string) => Promise<void>) | null>(null);
   const [notice, setNotice] = useState("زين جاهز لاستقبال رسالتك.");
   const [activeTab, setActiveTab] = useState<"zine" | "history" | "team" | "settings" | "support" | "services">("zine");
   const [voiceLanguage, setVoiceLanguage] = useState(() => localStorage.getItem("zine-voice-language") || "ar-DZ");
@@ -117,15 +123,20 @@ export default function App() {
   }, [messages]);
 
   const speak = async (text: string) => {
+    const browserSpeak = () => new Promise<void>((resolve) => {
+      if (!("speechSynthesis" in window)) { resolve(); return; }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = voiceLanguage;
+      utterance.rate = 0.96;
+      utterance.onend = () => resolve();
+      utterance.onerror = () => resolve();
+      window.speechSynthesis.speak(utterance);
+    });
+
     if (!voiceLanguage.startsWith("ar")) {
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = voiceLanguage;
-        utterance.rate = 0.96;
-        window.speechSynthesis.speak(utterance);
-        return;
-      }
+      await browserSpeak();
+      return;
     }
     try {
       const response = await fetch("/api/zine/speak", {
@@ -136,47 +147,88 @@ export default function App() {
       const payload = await response.json().catch(() => ({}));
       if (!response.ok || typeof payload.audioUrl !== "string") throw new Error(payload.error || "TTS unavailable");
       const audio = new Audio(payload.audioUrl);
-      await audio.play();
+      await new Promise<void>((resolve) => {
+        audio.onended = () => resolve();
+        audio.onerror = () => resolve();
+        void audio.play().catch(() => resolve());
+      });
     } catch {
       if (!("speechSynthesis" in window)) {
         setNotice("تعذّر تشغيل الصوت. يمكنك قراءة رد زين أو المحاولة لاحقاً.");
         return;
       }
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = voiceLanguage;
-      utterance.rate = 0.96;
-      window.speechSynthesis.speak(utterance);
       setNotice("يستخدم زين الصوت المتاح على جهازك كبديل مؤقت.");
+      await browserSpeak();
     }
   };
 
   useEffect(() => {
     const latest = messages[messages.length - 1];
-    if (!latest || latest.role !== "zine" || !autoSpeak || lastSpokenId.current === latest.id) return;
+    if (!latest || latest.role !== "zine" || lastSpokenId.current === latest.id) return;
     if (lastSpokenId.current === null) { lastSpokenId.current = latest.id; return; }
     lastSpokenId.current = latest.id;
-    speak(latest.text);
+    void (async () => {
+      if (autoSpeak) await speak(latest.text);
+      if (voiceModeRef.current) {
+        setNotice("زين انتهى من الرد ويستمع إليك الآن…");
+        startVoiceRef.current?.();
+      }
+    })();
   }, [messages, autoSpeak, voiceLanguage]);
 
   const startVoice = async () => {
-    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-      if (!SpeechRecognition) {
-        setNotice("التسجيل الصوتي غير مدعوم في هذا المتصفح. يمكنك الكتابة الآن.");
-        return;
-      }
+    if (sending || transcribing || recording || listening) return;
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (SpeechRecognition) {
       const instance: SpeechRecognitionLike = new SpeechRecognition();
+      let transcript = "";
       instance.lang = voiceLanguage;
+      instance.continuous = voiceModeRef.current;
       instance.interimResults = false;
       instance.onresult = (event) => {
-        const transcript = event.results?.[0]?.[0]?.transcript;
-        if (transcript) setDraft((current) => current ? current + " " + transcript : transcript);
+        for (let index = event.resultIndex ?? 0; index < event.results.length; index += 1) {
+          if (event.results[index].isFinal) transcript += ` ${event.results[index][0].transcript}`;
+        }
       };
-      instance.onerror = () => { setListening(false); setNotice("تعذّر التقاط الصوت. تحقق من إذن الميكروفون."); };
-      instance.onend = () => setListening(false);
+      instance.onerror = () => {
+        setListening(false);
+        if (voiceModeRef.current) {
+          voiceModeRef.current = false;
+          setVoiceMode(false);
+        }
+        setNotice("تعذّر التقاط الصوت. تحقق من إذن الميكروفون ثم حاول مجدداً.");
+      };
+      instance.onspeechend = () => {
+        if (voiceModeRef.current) instance.stop();
+      };
+      instance.onend = () => {
+        setListening(false);
+        const spoken = transcript.trim();
+        if (!spoken) {
+          if (voiceModeRef.current) setNotice("لم أسمع كلاماً واضحاً؛ أعد المحاولة.");
+          return;
+        }
+        if (voiceModeRef.current) {
+          setNotice("وصل كلامك إلى زين، انتظر الرد…");
+          void sendRef.current?.(spoken);
+        } else {
+          setDraft((current) => current ? `${current} ${spoken}` : spoken);
+          setNotice("تم تحويل كلامك إلى نص. راجعه ثم اضغط إرسال.");
+        }
+      };
       recognition.current = instance;
-      try { instance.start(); setListening(true); setNotice("أستمع إليك…"); } catch { setNotice("تعذّر تشغيل الميكروفون."); }
+      try {
+        instance.start();
+        setListening(true);
+        setNotice(voiceModeRef.current ? "زين يستمع إليك. تحدث بشكل طبيعي…" : "أمْلِ رسالتك الآن…");
+      } catch {
+        setListening(false);
+        setNotice("تعذّر تشغيل الميكروفون.");
+      }
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setNotice("التعرّف الصوتي غير مدعوم في هذا المتصفح. جرّب Chrome أو استخدم الكتابة.");
       return;
     }
     try {
@@ -220,13 +272,30 @@ export default function App() {
       mediaRecorder.start();
       setRecording(true);
       setListening(true);
-      setNotice("زين يستمع إليك الآن. اضغط الميكروفون مرة أخرى لإنهاء التسجيل.");
+      setNotice(voiceModeRef.current ? "زين يستمع إليك. اضغط الزر لإنهاء كلامك وإرسال الرسالة." : "أمْلِ رسالتك، ثم اضغط الميكروفون لإنهاء الإملاء.");
     } catch {
       voiceStream.current?.getTracks().forEach((track) => track.stop());
       voiceStream.current = null;
       setListening(false);
       setNotice("تعذّر فتح الميكروفون. تحقق من إذن المتصفح.");
     }
+  };
+
+  startVoiceRef.current = startVoice;
+
+  const startContinuousVoice = () => {
+    if (voiceModeRef.current) return;
+    voiceModeRef.current = true;
+    setVoiceMode(true);
+    setNotice("بدأت المحادثة الصوتية المستمرة. تحدث الآن، وسيعود زين للاستماع بعد رده.");
+    void startVoice();
+  };
+
+  const stopContinuousVoice = () => {
+    voiceModeRef.current = false;
+    setVoiceMode(false);
+    stopVoice();
+    setNotice("انتهت المحادثة الصوتية.");
   };
 
   const stopVoice = () => {
@@ -283,6 +352,8 @@ export default function App() {
       setSending(false);
     }
   };
+
+  sendRef.current = send;
 
   const exportHistory = () => {
     const payload = {
@@ -363,11 +434,12 @@ export default function App() {
         <p>تحدث معي أو اكتب ما تحتاجه.<br />سأكون معك خطوة بخطوة.</p>
         <div className="orb-wrap">
           <div className="orb-halo halo-one" /><div className="orb-halo halo-two" />
-          <button className={`voice-orb ${listening ? "is-listening" : ""}`} onClick={listening ? stopVoice : startVoice} aria-label={listening ? "إيقاف الاستماع" : "ابدأ التحدث"}>
-            {recording ? <Activity size={37} /> : <Mic size={37} /> }
+          <button className={`voice-orb ${listening ? "is-listening" : ""} ${voiceMode ? "voice-active" : ""}`} onClick={voiceMode ? stopContinuousVoice : startContinuousVoice} aria-label={voiceMode ? "إنهاء المحادثة الصوتية" : "ابدأ محادثة صوتية مستمرة"} aria-pressed={voiceMode}>
+            {voiceMode ? <MicOff size={43} /> : <Mic size={43} />}
           </button>
         </div>
-        <div className="voice-caption">{transcribing ? "أحوّل صوتك إلى نص…" : recording ? "أستمع إليك الآن" : "اضغط على الميكروفون للتحدث"}</div>
+        <div className="voice-caption">{transcribing ? "أحوّل صوتك إلى نص…" : sending ? "زين يفكر ويرد عليك…" : voiceMode && listening ? "زين يستمع إليك الآن" : voiceMode ? "المحادثة الصوتية مفعّلة" : "ابدأ محادثة صوتية مستمرة"}</div>
+        <div className="voice-mode-hint">{voiceMode ? "تحدث الآن، وسأعود للاستماع بعد كل رد." : "ضغطة واحدة لبدء الحوار، وضغطة ثانية لإنهائه."}</div>
       </section>
 
       <section className="conversation">
