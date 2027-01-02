@@ -205,7 +205,10 @@ export default function App() {
         setListening(false);
         const spoken = transcript.trim();
         if (!spoken) {
-          if (voiceModeRef.current) setNotice("لم أسمع كلاماً واضحاً؛ أعد المحاولة.");
+          if (voiceModeRef.current) {
+            setNotice("لم أسمع كلاماً واضحاً؛ سأواصل الاستماع.");
+            window.setTimeout(() => startVoiceRef.current?.(), 450);
+          }
           return;
         }
         if (voiceModeRef.current) {
