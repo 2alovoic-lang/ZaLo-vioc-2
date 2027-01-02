@@ -1,32 +1,50 @@
-const CACHE = "zine-shell-v4";
-const CORE = ["/", "/index.html", "/manifest.webmanifest", "/zine-icon.svg"];
+const CACHE = "zine-shell-v5";
+const CORE = ["/manifest.webmanifest", "/zine-icon.svg"];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(CORE)));
+  event.waitUntil(
+    caches.open(CACHE).then((cache) => cache.addAll(CORE))
+  );
   self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(caches.keys().then((keys) => Promise.all(
-    keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))
-  )));
-  self.clients.claim();
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
 
-  // Never cache authenticated API responses or user-specific data locally.
-  if (request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
+  // Never cache authenticated APIs, cross-origin requests, or navigations.
+  if (
+    request.method !== "GET" ||
+    url.origin !== self.location.origin ||
+    url.pathname.startsWith("/api/")
+  ) return;
 
+  if (request.mode === "navigate" || request.destination === "document") {
+    event.respondWith(
+      fetch(request, { cache: "no-store" }).catch(async () => {
+        const cachedShell = await caches.match("/index.html");
+        return cachedShell || Response.error();
+      })
+    );
+    return;
+  }
+
+  // Cache only static same-origin assets; always prefer the network.
   event.respondWith(
-    caches.match(request).then((cached) => cached || fetch(request).then((response) => {
-      if (response.ok && request.destination !== "document") {
+    fetch(request).then((response) => {
+      if (response.ok && (request.destination === "script" || request.destination === "style" || request.destination === "image" || request.destination === "font")) {
         const copy = response.clone();
         void caches.open(CACHE).then((cache) => cache.put(request, copy));
       }
       return response;
-    }).catch(() => request.mode === "navigate" ? caches.match("/index.html") : Response.error()))
+    }).catch(() => caches.match(request).then((cached) => cached || Response.error()))
   );
 });
