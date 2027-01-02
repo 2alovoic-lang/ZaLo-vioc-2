@@ -108,3 +108,42 @@
 .service-grid article b{display:block;color:#e9e5fb;font-size:12px;margin-bottom:7px}
 .service-grid article p{margin:0 0 12px;color:#9aa5bb;font-size:10px;line-height:1.9}
 @media(max-width:560px){.service-grid{grid-template-columns:1fr}}
+
+
+/* Accessible conversation controls: larger touch targets and readable Arabic text. */
+.welcome h1{font-size:clamp(2rem,5vw,2.7rem)}
+.welcome p{font-size:clamp(1rem,2vw,1.15rem);line-height:1.9}
+.eyebrow{font-size:14px;padding:9px 16px}
+.orb-wrap{width:220px;height:220px;margin:22px auto 10px}
+.voice-orb{width:158px;height:158px;min-width:158px;min-height:158px;cursor:pointer;touch-action:manipulation}
+.voice-orb.voice-active{background:radial-gradient(circle at 35% 25%,#ffd2d7 0%,#dc6476 38%,#87364f 72%,#361b36 100%);box-shadow:0 0 34px #e56b8c88,0 0 90px #e56b8c38,inset 0 2px 12px #ffffff75}
+.voice-caption{font-size:16px;font-weight:700;line-height:1.7;color:#e2dcff}
+.voice-mode-hint{margin-top:5px;color:#aeb6ca;font-size:14px;line-height:1.7}
+.conversation{padding:clamp(17px,3vw,25px)}
+.section-heading h2{font-size:clamp(1.2rem,2.5vw,1.45rem)}
+.messages{max-height:min(42vh,460px);gap:15px}
+.bubble{padding:12px 15px;border-radius:17px}
+.bubble span{font-size:13px}
+.bubble p{font-size:clamp(1rem,2vw,1.1rem);line-height:1.95}
+.speak-button{font-size:13px;padding:8px 11px;min-height:40px}
+.composer{gap:10px;padding:9px;border-radius:18px}
+.composer input{font-size:16px;min-height:48px;padding:10px 6px}
+.composer input::placeholder{font-size:14px}
+.mic-small,.send-button{width:48px;height:48px;min-width:48px;border-radius:14px}
+.mic-small svg,.send-button svg{width:23px;height:23px}
+.notice{font-size:13px;line-height:1.7;margin-top:13px}
+.subtle-button{font-size:13px;min-height:40px;padding:7px}
+.sidebar>button{font-size:14px;min-height:46px}
+.nav-caption{font-size:12px}
+.brand strong{font-size:20px}.brand span{font-size:12px}
+@media(max-width:760px){
+ .shell{padding-left:14px;padding-right:14px}
+ .welcome{padding-top:25px}
+ .orb-wrap{width:204px;height:204px}
+ .voice-orb{width:148px;height:148px;min-width:148px;min-height:148px}
+ .conversation{margin-top:17px}
+ .messages{max-height:38vh}
+ .mobile-bottom-nav button{font-size:11px;min-width:58px;min-height:44px}
+ .mobile-bottom-nav svg{width:21px;height:21px}
+}
+@media(prefers-reduced-motion:reduce){.voice-orb{transition:none}}
